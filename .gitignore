@@ -21,3 +21,4 @@ output/
 # Logs / OS
 *.log
 .DS_Store
+/results/figures/plotly/
