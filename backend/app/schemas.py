@@ -41,6 +41,18 @@ class QAOARequest(BaseModel):
     )
 
 
+class AdvisorRequest(BaseModel):
+    dataset_id: DatasetId = Field(
+        "msci_top25", description="Dataset used as the candidate stock universe"
+    )
+    holdings: list[str] = Field(
+        min_length=1, description="Stocks currently held in the portfolio"
+    )
+    max_swaps: Literal[1, 2] = Field(
+        2, description="Maximum number of sequential one-for-one swaps"
+    )
+
+
 class StockInfo(BaseModel):
     ticker: str
     company: str
@@ -77,6 +89,41 @@ class QAOAOptimizeResponse(OptimizeResponse):
     valid_fraction: float
     approximation_ratio: float
     probability_optimal: float
+
+
+class AdvisorSwap(BaseModel):
+    sell_ticker: str
+    buy_ticker: str
+    utility_before: float
+    utility_after: float
+    local_optimum_ratio: float | None = None
+    depth: int | None = None
+    shots: int | None = None
+    valid_fraction: float | None = None
+
+
+class PortfolioMetrics(BaseModel):
+    expected_return: float
+    risk: float
+    sharpe: float
+    utility: float
+
+
+class AdvisorPlan(BaseModel):
+    algorithm: str
+    current_tickers: list[str]
+    recommended_tickers: list[str]
+    swaps: list[AdvisorSwap]
+    before: PortfolioMetrics
+    after: PortfolioMetrics
+    n_holdings: int
+    weighting: Literal["equal"]
+    max_swaps: Literal[1, 2]
+
+
+class AdvisorResponse(BaseModel):
+    qaoa: AdvisorPlan
+    classical: AdvisorPlan
 
 
 class HealthResponse(BaseModel):

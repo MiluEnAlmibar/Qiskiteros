@@ -7,8 +7,11 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import __version__, markowitz, markowitz_cache, qaoa, universe
+from app import __version__, advisor, markowitz, markowitz_cache, qaoa, universe
 from app.schemas import (
+    AdvisorPlan,
+    AdvisorRequest,
+    AdvisorResponse,
     DatasetId,
     HealthResponse,
     MarkowitzRequest,
@@ -58,6 +61,34 @@ def get_universe(dataset_id: DatasetId = "synthetic") -> UniverseResponse:
             )
             for s in stocks
         ],
+    )
+
+
+@app.post("/api/advisor", response_model=AdvisorResponse)
+def optimize_advisor(request: AdvisorRequest) -> AdvisorResponse:
+    tickers, mu, cov = universe.get_arrays(request.dataset_id)
+    try:
+        qaoa_result = advisor.recommend(
+            tickers,
+            mu,
+            cov,
+            holdings=request.holdings,
+            max_swaps=request.max_swaps,
+        )
+        classical_result = advisor.recommend_classical(
+            tickers,
+            mu,
+            cov,
+            holdings=request.holdings,
+            max_swaps=request.max_swaps,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except advisor.AdvisorError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return AdvisorResponse(
+        qaoa=AdvisorPlan.model_validate(qaoa_result),
+        classical=AdvisorPlan.model_validate(classical_result),
     )
 
 
