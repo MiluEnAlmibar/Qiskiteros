@@ -3,6 +3,7 @@
 Soluciones de los niveles **Beginner** e **Intermediate** del reto 2 del *BasQ Qiskit Fall Fest 2026*: selección de cartera con restricción de presupuesto.
 - **Beginner:** QAOA con penalización, comprobado contra el óptimo exacto por fuerza bruta.
 - **Intermediate (ruta QML):** un generador cuántico que solo produce carteras válidas, comparado con *baselines* clásicos y con un modelo generativo clásico.
+- **Comparativa sin atajos:** fuerza bruta, QAOA estándar, QAOA con mixer XY y máquina de Born, todos como circuitos reales de Qiskit entrenados solo con shots y en igualdad de condiciones, frente a cinco métodos clásicos.
 
 > Elegir exactamente **K** de **n** activos minimizando  `f(x) = q·xᵀΣx − μᵀx`
 > (riesgo menos rentabilidad), con la restricción `Σxᵢ = K` codificada como penalización `λ(Σxᵢ − K)²`.
@@ -13,11 +14,14 @@ Soluciones de los niveles **Beginner** e **Intermediate** del reto 2 del *BasQ Q
 |---|---|
 | [`notebooks/beginner_solution.ipynb`](notebooks/beginner_solution.ipynb) | **Beginner**: formulación, QAOA con Qiskit, experimentos sobre p y λ, y conclusiones |
 | [`notebooks/intermediate_solution.ipynb`](notebooks/intermediate_solution.ipynb) | **Intermediate**: generador cuántico (QML), cómo entrenarlo, comparación con métodos clásicos, compilación y ruido |
+| [`notebooks/comparativa.ipynb`](notebooks/comparativa.ipynb) | **Comparativa sin atajos**: qué hace cada método, quién acierta la cartera óptima, coste en hardware, ruido, ventajas y desventajas |
 | [`challenge_2_tutorial.ipynb`](challenge_2_tutorial.ipynb) | Tutorial original del reto (QAOA para Max-Cut) |
 | [`src/quantum/portfolio_data.py`](src/quantum/portfolio_data.py) | Generador del dataset sintético y verificación por fuerza bruta |
 | [`src/quantum/portfolio_qaoa.py`](src/quantum/portfolio_qaoa.py) | Hamiltoniano, simulador QAOA rápido, métricas, barridos y mixer XY |
 | [`src/quantum/portfolio_qml.py`](src/quantum/portfolio_qml.py) | Generador que conserva el peso de Hamming: simulador en el subespacio válido, gradiente adjunto, CVaR, entrenamiento (Adam / SPSA) y circuito de Qiskit |
-| [`src/quantum/portfolio_classical.py`](src/quantum/portfolio_classical.py) | *Baselines* clásicos: exhaustivo, greedy, *simulated annealing* y política Plackett–Luce con REINFORCE |
+| [`src/quantum/portfolio_classical.py`](src/quantum/portfolio_classical.py) | *Baselines* clásicos: exhaustivo, greedy, relajación de Markowitz, búsqueda local, *simulated annealing* y política Plackett–Luce con REINFORCE |
+| [`src/quantum/portfolio_compare.py`](src/quantum/portfolio_compare.py) | Comparativa sin atajos: circuito de Dicke, QAOA estándar y XY con `QAOAAnsatz`, máquina de Born, entrenamiento solo con shots (Aer, SPSA/COBYLA) |
+| [`results/comparison.json`](results/comparison.json) | Los 108 entrenamientos cuánticos de la comparativa |
 | [`data/portfolio_beginner.json`](data/portfolio_beginner.json) | Las 4 instancias del Beginner con su solución de referencia |
 | [`data/portfolio_intermediate.json`](data/portfolio_intermediate.json) | Las 4 instancias del Intermediate (12–20 activos) |
 
@@ -31,6 +35,7 @@ uv run python -m quantum.portfolio_data                # regenera y verifica el 
 uv run python -m quantum.portfolio_data intermediate   # ... y el Intermediate
 uv run python -m quantum.portfolio_qaoa                # comprobaciones QAOA contra Qiskit + barrido de ejemplo
 uv run python -m quantum.portfolio_qml                 # comprobaciones del generador contra Qiskit
+uv run python -m quantum.portfolio_compare             # comparativa sin atajos (~30 min en 16 núcleos)
 uv run --with jupyter jupyter lab              # abre los notebooks
 ```
 
@@ -100,7 +105,7 @@ Todas sus muestras son válidas por construcción. Se simula de forma exacta en 
 | **Generador cuántico, gradiente exacto (ideal)** | **98 % / 99 % / 99 % / 99.7 %** | ~10⁹ shots en hardware |
 | Generador cuántico, SPSA solo con shots | 58 % / 95 % / 0 % / 0 % (mejor de 3) | 2.6·10⁵ shots |
 | Plackett–Luce + REINFORCE (clásico) | 95 % / 95 % / 92 % / 94 % | 7.7·10⁴ muestras |
-| *Simulated annealing* | encuentra el óptimo en 20/20 semillas | 100–760 evaluaciones |
+| *Simulated annealing* | encuentra el óptimo en 20/20 semillas | 90–490 evaluaciones |
 
 **Conclusiones.**
 - **El modelo tiene capacidad de sobra:** en simulación ideal, concentra casi toda la probabilidad en el óptimo con un 100 % de válidas, muy por encima de QAOA.
@@ -108,6 +113,31 @@ Todas sus muestras son válidas por construcción. Se simula de forma exacta en 
 - **A estos tamaños, *simulated annealing* gana a todos.** No hay ni cabe esperar ventaja cuántica.
 - **Su ventaja práctica está en el hardware.** En `FakeTorino` (heavy-hex), el generador completo tiene una profundidad de dos qubits unas 6 veces menor que una sola capa de QAOA con penalización.
 - **Ruido.** Con el ruido de `FakeTorino`, en `m12` solo el 52 % de los shots es válido. Aun así, el 38 % de todos los shots es la cartera óptima, y tras posfiltrar lo es el 72 % de los válidos.
+
+## Comparativa sin atajos
+
+Todos los métodos cuánticos se comparan en las mismas condiciones:
+- son circuitos reales de Qiskit; el estado de Dicke se prepara con un circuito y el mixer XY lo Trotteriza Qiskit;
+- se entrenan **solo con mediciones** (Aer, 512 shots por evaluación, 600 evaluaciones);
+- usan las mismas semillas y profundidades;
+- no usan ninguna información de la fuerza bruta: λ es la cota segura y la configuración se elige por la energía medida.
+
+Detalles en [`notebooks/comparativa.ipynb`](notebooks/comparativa.ipynb).
+
+| Método | ¿Acierta el óptimo? | P(óptimo) por muestra: m12 / t16 / h16 / x20 | Coste |
+|---|---|---|---|
+| Fuerza bruta (Markowitz exacto) | siempre | — | 560–15 504 evaluaciones |
+| **Relajación de Markowitz + búsqueda local** | **siempre** (también en 200/200 instancias aleatorias) | — | 1 QP + 36–75 evaluaciones |
+| *Simulated annealing* | 20/20 semillas | — | 90–490 evaluaciones |
+| Plackett–Luce (ML clásico) | 4/4 | 95 / 95 / 92 / 94 % | 76 800 muestras |
+| QAOA estándar (mixer X) | solo por sorteo | 0.07 / 0.10 / 0.02 / 0 % (≈ azar) | 3·10⁵ shots, 460–1312 CZ |
+| QAOA con mixer XY | solo por sorteo | 0.76 / 0.05 / 0.88 / 0 % | 3·10⁵ shots, 1263–5460 CZ |
+| **Máquina de Born** | aprende en m12 y t16 | **95 / 99 %** / 0 / 0 % | 3·10⁵ shots, **44–76 CZ** |
+
+- **Lo clásico gana** a estos tamaños.
+- **De los métodos cuánticos, solo la máquina de Born aprende** a producir la cartera óptima, y solo en las instancias pequeñas. Además tiene el circuito más corto y es la que mejor aguanta el ruido.
+- **El QAOA estándar no supera al azar,** y el XY-QAOA mejora la calidad media pero no encuentra el óptimo.
+- **Coste en x20:** los QAOA usaron ~3·10⁴ shots porque COBYLA convergió antes. En las otras instancias, darles el presupuesto completo no cambió nada.
 
 ## Notas técnicas
 

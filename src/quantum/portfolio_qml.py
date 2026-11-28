@@ -221,9 +221,15 @@ class HWPGenerator:
 
     # -- Qiskit ------------------------------------------------------------- #
     def circuit(self, theta, measure=False):
-        """Qiskit circuit with the same state (qubit i = asset i)."""
+        """Qiskit circuit with the same state (qubit i = asset i).
+
+        ``theta`` can be numbers or a ``ParameterVector`` (symbolic circuit).
+        """
         from qiskit import QuantumCircuit
         from qiskit.circuit.library import XXPlusYYGate
+
+        def val(v):
+            return float(v) if isinstance(v, (int, float, np.number)) else v
 
         n = self.space.n
         qc = QuantumCircuit(n)
@@ -232,9 +238,9 @@ class HWPGenerator:
         for kind, qb, k in self.gates:
             if kind == "rz":
                 for i in range(n):
-                    qc.rz(float(theta[k + i]), i)
+                    qc.rz(val(theta[k + i]), i)
             else:
-                qc.append(XXPlusYYGate(float(theta[k]), 0.0), list(qb))
+                qc.append(XXPlusYYGate(val(theta[k]), 0.0), list(qb))
         if measure:
             qc.measure_all()
         return qc
