@@ -7,18 +7,20 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import __version__, markowitz, universe
+from app import __version__, markowitz, qaoa, universe
 from app.schemas import (
     HealthResponse,
     MarkowitzRequest,
     OptimizeResponse,
+    QAOAOptimizeResponse,
+    QAOARequest,
     StockInfo,
     UniverseResponse,
 )
 
 app = FastAPI(
     title="Quantum Portfolio Backend",
-    description="Optimization API for the stock-picking game. Markowitz now, QAOA later.",
+    description="Optimization API for the stock-picking game.",
     version=__version__,
 )
 
@@ -93,9 +95,24 @@ def optimize_markowitz(request: MarkowitzRequest) -> OptimizeResponse:
     )
 
 
-@app.post("/api/optimize/qaoa", response_model=OptimizeResponse)
-def optimize_qaoa(request: MarkowitzRequest) -> OptimizeResponse:
-    raise HTTPException(
-        status_code=501,
-        detail="QAOA optimizer is not implemented yet — coming in a later iteration.",
+@app.post("/api/optimize/qaoa", response_model=QAOAOptimizeResponse)
+def optimize_qaoa(request: QAOARequest) -> QAOAOptimizeResponse:
+    supported = (
+        request.n_select == 5
+        and request.risk_aversion == 1.0
+        and request.weighting == "markowitz"
+        and request.selection == "exact"
     )
+    if not supported:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "The precomputed QAOA demo supports only n_select=5, "
+                "risk_aversion=1.0, weighting='markowitz', and selection='exact'."
+            ),
+        )
+    try:
+        result = qaoa.load_default_cache()
+    except qaoa.CacheUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return QAOAOptimizeResponse(**result)

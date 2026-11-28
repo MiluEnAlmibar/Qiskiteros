@@ -1,0 +1,44 @@
+{
+  "fingerprint": "094cfbe731c8ac55fc21d7919ecc9f236877df5006e17df10bad8493b8beccd5",
+  "settings": {
+    "n_select": 5,
+    "risk_aversion": 1.0,
+    "weighting": "markowitz",
+    "selection": "exact",
+    "depth": 2,
+    "shots": 4096,
+    "seed": 42,
+    "starts": 3,
+    "maxiter": 120
+  },
+  "result": {
+    "algorithm": "qaoa",
+    "tickers": [
+      "AURX",
+      "DLTH",
+      "EMBR",
+      "GRNT",
+      "IVRY"
+    ],
+    "weights": {
+      "AURX": 0.499028,
+      "DLTH": 0.391443,
+      "EMBR": 0.0239,
+      "GRNT": 0.0,
+      "IVRY": 0.08563
+    },
+    "expected_return": 0.11495,
+    "risk": 0.18272,
+    "sharpe": 0.629106,
+    "utility": 0.081564,
+    "n_select": 5,
+    "selection": "qaoa",
+    "weighting": "markowitz",
+    "risk_aversion": 1.0,
+    "depth": 2,
+    "shots": 4096,
+    "valid_fraction": 0.461181640625,
+    "approximation_ratio": 0.654466,
+    "probability_optimal": 0.003173828125
+  }
+}

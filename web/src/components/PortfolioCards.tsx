@@ -73,7 +73,14 @@ export function PortfolioCards({ portfolios, summary, step }: Props) {
             </div>
 
             <footer className="card-foot muted">
-              {info.best_stock} leads · {info.worst_stock} lags at horizon
+              {p.approximation_ratio !== undefined && p.valid_fraction !== undefined ? (
+                <>
+                  Mean feasible ratio {p.approximation_ratio.toFixed(2)} ·{' '}
+                  {(p.valid_fraction * 100).toFixed(1)}% feasible shots
+                </>
+              ) : (
+                `${info.best_stock} leads · ${info.worst_stock} lags at horizon`
+              )}
             </footer>
           </article>
         )

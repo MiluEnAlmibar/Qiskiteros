@@ -26,6 +26,23 @@ uv run python -m quantum.portfolio_qaoa        # comprobaciones contra Qiskit + 
 uv run --with jupyter jupyter lab              # abre los notebooks
 ```
 
+## Demo web
+
+The web demo runs a FastAPI backend and a Vite frontend. Install the backend
+dependencies and frontend packages, then generate the Qiskit QAOA result once:
+
+```bash
+cd backend && uv sync
+uv run python -m app.qaoa
+cd ../web && npm ci
+cd .. && ./run.sh
+```
+
+The checked-in cache covers the demo's default five-stock selection, risk
+aversion 1.0, Markowitz weighting, and exact-cardinality constraint. The API
+rejects other QAOA settings. If `data/stocks.json` changes, regenerate the cache
+from `backend/` with `uv run python -m app.qaoa`.
+
 ## Dataset
 
 Los datos son sintéticos: no pretenden ser realistas, sino **fiables** para hacer pruebas. Se generan con semillas fijas, y solo se acepta una instancia si cumple todo esto:

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import simulation from './data/simulation.json'
-import type { OptimizeResponse, Portfolio, Simulation } from './types'
-import { optimizeMarkowitz } from './api'
+import type { OptimizeResponse, Portfolio, QAOAResponse, Simulation } from './types'
+import { optimizeMarkowitz, optimizeQaoa } from './api'
 import { usePlayback } from './usePlayback'
 import { StockPicker } from './components/StockPicker'
 import { PortfolioChart } from './components/PortfolioChart'
@@ -60,12 +60,23 @@ function App() {
   const [view, setView] = useState<'select' | 'sim'>('select')
   const [userPicks, setUserPicks] = useState<string[]>([])
   const [markowitz, setMarkowitz] = useState<OptimizeResponse | null>(null)
+  const [qaoa, setQaoa] = useState<QAOAResponse | null>(null)
+  const [qaoaError, setQaoaError] = useState<string | null>(null)
 
   useEffect(() => {
     if (view !== 'sim') return
     let cancelled = false
+    setQaoa(null)
+    setQaoaError(null)
     optimizeMarkowitz(5).then((result) => {
       if (!cancelled) setMarkowitz(result)
+    })
+    optimizeQaoa().then((result) => {
+      if (!cancelled) setQaoa(result)
+    }).catch((error: unknown) => {
+      if (!cancelled) {
+        setQaoaError(error instanceof Error ? error.message : 'QAOA request failed')
+      }
     })
     return () => {
       cancelled = true
@@ -95,9 +106,32 @@ function App() {
           values: weightedValues(markowitz.tickers, markowitz.weights),
         }
       }
+      if (p.id === 'qaoa') {
+        if (!qaoa) {
+          return {
+            ...p,
+            name: qaoaError ? 'QAOA unavailable' : 'QAOA (loading)',
+            description: qaoaError ?? 'Loading the precomputed Qiskit result',
+            tickers: [],
+            n_assets: 0,
+            values: Array.from({ length: data.timeline.length }, () => 100),
+          }
+        }
+        return {
+          ...p,
+          description: `Qiskit QAOA · depth ${qaoa.depth}`,
+          tickers: qaoa.tickers,
+          weights: qaoa.weights,
+          sharpe: qaoa.sharpe,
+          n_assets: qaoa.tickers.length,
+          values: weightedValues(qaoa.tickers, qaoa.weights),
+          approximation_ratio: qaoa.approximation_ratio,
+          valid_fraction: qaoa.valid_fraction,
+        }
+      }
       return p
     })
-  }, [userPicks, markowitz])
+  }, [userPicks, markowitz, qaoa, qaoaError])
 
   const summary = useMemo(() => summarize(portfolios), [portfolios])
 
@@ -144,8 +178,8 @@ function App() {
         <h1>Portfolio growth simulator</h1>
         <p className="hero-sub">
           Your {userPicks.length}-stock basket against {classicalLabel}, QAOA, and the
-          total market over five correlated simulated years. QAOA currently picks five
-          stocks at random — placeholder until the quantum optimizer is wired in.
+          total market over five correlated simulated years. The QAOA basket is
+          precomputed using Qiskit's statevector simulator.
         </p>
         <div className="hero-stats">
           <div className="stat">
@@ -164,6 +198,16 @@ function App() {
             <span className="stat-label muted">Markowitz</span>
             <span className="stat-value mono">
               {markowitz ? `Sharpe ${markowitz.sharpe.toFixed(2)}` : 'offline'}
+            </span>
+          </div>
+          <div className="stat">
+            <span className="stat-label muted">QAOA</span>
+            <span className="stat-value mono">
+              {qaoa
+                ? `Mean ratio ${qaoa.approximation_ratio.toFixed(2)}`
+                : qaoaError
+                  ? 'offline'
+                  : 'loading'}
             </span>
           </div>
         </div>

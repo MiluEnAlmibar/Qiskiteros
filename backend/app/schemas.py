@@ -22,6 +22,21 @@ class MarkowitzRequest(BaseModel):
     )
 
 
+class QAOARequest(BaseModel):
+    n_select: int = Field(5, ge=1, description="How many stocks to pick")
+    risk_aversion: float = Field(
+        1.0, gt=0, description="Risk aversion in the mean-variance objective"
+    )
+    weighting: Literal["equal", "markowitz"] = Field(
+        "markowitz",
+        description="How to weight the selected subset",
+    )
+    selection: Literal["topk", "exact"] = Field(
+        "exact",
+        description="Selection mode; the cached QAOA result supports exact selection",
+    )
+
+
 class StockInfo(BaseModel):
     ticker: str
     company: str
@@ -50,6 +65,14 @@ class OptimizeResponse(BaseModel):
     selection: str
     weighting: str
     risk_aversion: float
+
+
+class QAOAOptimizeResponse(OptimizeResponse):
+    depth: int
+    shots: int
+    valid_fraction: float
+    approximation_ratio: float
+    probability_optimal: float
 
 
 class HealthResponse(BaseModel):

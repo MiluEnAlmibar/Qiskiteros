@@ -45,6 +45,20 @@ def test_optimize_markowitz_invalid_k() -> None:
     assert response.status_code == 422
 
 
-def test_qaoa_not_implemented() -> None:
+def test_qaoa_uses_precomputed_result() -> None:
     response = client.post("/api/optimize/qaoa", json={"n_select": 5})
-    assert response.status_code == 501
+    assert response.status_code == 200
+    body = response.json()
+    assert body["algorithm"] == "qaoa"
+    assert len(body["tickers"]) == 5
+    assert len(body["weights"]) == 5
+    assert abs(sum(body["weights"].values()) - 1.0) < 1e-6
+    assert body["depth"] == 2
+    assert body["shots"] == 4096
+    assert 0.0 <= body["valid_fraction"] <= 1.0
+    assert 0.0 <= body["approximation_ratio"] <= 1.0
+
+
+def test_qaoa_rejects_unsupported_settings() -> None:
+    response = client.post("/api/optimize/qaoa", json={"n_select": 4})
+    assert response.status_code == 422

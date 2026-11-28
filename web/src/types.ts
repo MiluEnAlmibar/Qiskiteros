@@ -24,6 +24,8 @@ export interface Portfolio {
   values: number[]
   weights?: Record<string, number>
   sharpe?: number
+  approximation_ratio?: number
+  valid_fraction?: number
 }
 
 export interface SimulationSummary {
@@ -73,4 +75,12 @@ export interface OptimizeResponse {
   selection: string
   weighting: string
   risk_aversion: number
+}
+
+export interface QAOAResponse extends OptimizeResponse {
+  depth: number
+  shots: number
+  valid_fraction: number
+  approximation_ratio: number
+  probability_optimal: number
 }
