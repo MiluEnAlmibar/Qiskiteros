@@ -37,6 +37,25 @@
   line-height: 1.55;
 }
 
+.dataset-selector {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.dataset-selector-label {
+  margin-right: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.dataset-selector .btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
 .hero-stats {
   display: flex;
   flex-wrap: wrap;
@@ -544,6 +563,33 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 8px;
+}
+
+.stock-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.stock-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  flex: 0 0 38px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: #273149;
+  background: #f4f6fb;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.stock-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .stock-ticker {

@@ -60,6 +60,15 @@ def test_equal_weighting(universe: tuple[list[str], np.ndarray, np.ndarray]) -> 
     assert np.allclose(result["weights"], 0.25)
 
 
+def test_exact_equal_weighting_selects_by_equal_weight_utility() -> None:
+    mu = np.array([0.20, 0.12, 0.12])
+    cov = np.diag([0.20, 0.02, 0.02])
+    result = optimize(mu, cov, k=2, weighting="equal")
+    assert result["indices"] == [1, 2]
+    assert np.allclose(result["weights"], [0.5, 0.5])
+    assert np.isclose(result["utility"], 0.11)
+
+
 def test_invalid_k_raises(universe: tuple[list[str], np.ndarray, np.ndarray]) -> None:
     _, mu, cov = universe
     with pytest.raises(OptimizationError):

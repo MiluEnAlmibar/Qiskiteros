@@ -29,19 +29,34 @@ uv run --with jupyter jupyter lab              # abre los notebooks
 ## Demo web
 
 The web demo runs a FastAPI backend and a Vite frontend. Install the backend
-dependencies and frontend packages, then generate the Qiskit QAOA result once:
+dependencies and generate the Qiskit QAOA result once:
 
 ```bash
 cd backend && uv sync
 uv run python -m app.qaoa
-cd ../web && npm ci
 cd .. && ./run.sh
 ```
 
-The checked-in cache covers the demo's default five-stock selection, risk
-aversion 1.0, Markowitz weighting, and exact-cardinality constraint. The API
-rejects other QAOA settings. If `data/stocks.json` changes, regenerate the cache
-from `backend/` with `uv run python -m app.qaoa`.
+`run.sh` checks for `uv`, Node.js 18+, and npm. It validates the frontend
+dependencies and runs `npm ci` from the checked-in lockfile when needed.
+
+The dataset selector switches between the synthetic universe and the historical
+MSCI top-ten and top-25 proxies. QAOA caches cover all three datasets with the
+default five-stock selection, risk aversion 1.0, equal allocation, and
+exact-cardinality constraint. The top-25 cache uses Qiskit Aer’s bounded-memory
+matrix-product-state simulator; its result is sampled and approximate. The
+top-25 Markowitz result is also cached from the exact five-stock subset search.
+To regenerate the caches from `backend/`, run:
+
+```sh
+uv run python -m app.markowitz_cache
+uv run python -m app.qaoa
+```
+
+Both algorithms optimize the selection of exactly five stocks and assign each a
+20% allocation. The classical search evaluates every five-stock subset using
+that equal-weighted portfolio objective; QAOA encodes the same fixed-cardinality
+objective in its binary cost Hamiltonian.
 
 ## Dataset
 
@@ -60,6 +75,16 @@ Los datos son sintéticos: no pretenden ser realistas, sino **fiables** para hac
 | large | 10 | 4 | 210 | 0.1150 |
 
 Cada instancia incluye, calculado por fuerza bruta: el óptimo y las 5 mejores carteras, el valor de la peor cartera válida (para normalizar el ratio de aproximación) y el **umbral exacto de λ**, que es el valor mínimo para que el estado de menor energía del Hamiltoniano penalizado sea la cartera óptima.
+
+### Proxy histórico descargado (2012–2017)
+
+[`data/msci_world_top100_proxy_2012_2017.csv`](data/msci_world_top100_proxy_2012_2017.csv) contiene cierres mensuales ajustados de 100 empresas seleccionadas a partir del [ranking de capitalización de 2012](https://marketcapranked.com/rankings/2012/), con precios obtenidos de Yahoo Finance. El rango va de mayo de 2012 a diciembre de 2017 (68 meses). [`data/msci_world_top100_proxy_2012_2017_metadata.json`](data/msci_world_top100_proxy_2012_2017_metadata.json) registra tickers, divisas, fuentes y metodología.
+
+Es un **proxy**, no una lista oficial de componentes del MSCI World: se excluyeron emisores y sufijos de cotización conocidos de mercados emergentes y se eligieron las primeras 100 empresas restantes con datos disponibles. La fuente del ranking no ofrece una clasificación histórica completa por domicilio; los nombres y tickers también pueden reflejar cambios posteriores. Los precios permanecen en la divisa de cotización y no incluyen conversión FX. El panel empieza en mayo de 2012 porque META no cotizaba antes de su salida a bolsa; enero–abril se omitieron para todas las empresas y no se imputaron precios.
+
+[`data/msci_world_top10_proxy_2012_2017.csv`](data/msci_world_top10_proxy_2012_2017.csv) is the ten highest-ranked stocks from that proxy, in the same 68-month period. The optimizer uses annualized statistics computed from those monthly local-currency returns; it optimizes and displays the same period, so results are in-sample rather than an out-of-sample backtest. The web UI also contains the derived optimizer inputs and price series for this smaller dataset.
+
+[`data/msci_world_top25_proxy_2012_2017.csv`](data/msci_world_top25_proxy_2012_2017.csv) contains the first 25 available companies by source rank from the same proxy, with the same period and methodology. The web picker displays company favicons where available and falls back to ticker initials if a logo cannot be loaded.
 
 ## Resultados
 

@@ -7,9 +7,15 @@ interface Props {
 }
 
 export function PortfolioCards({ portfolios, summary, step }: Props) {
+  const rankedPortfolios = [...portfolios].sort(
+    (a, b) =>
+      (b.values[b.values.length - 1] ?? 100) -
+      (a.values[a.values.length - 1] ?? 100),
+  )
+
   return (
     <div className="cards">
-      {portfolios.map((p) => {
+      {rankedPortfolios.map((p, rank) => {
         const last = p.values.length - 1
         const idx = Number.isFinite(step)
           ? Math.max(0, Math.min(Math.floor(step), last))
@@ -30,7 +36,8 @@ export function PortfolioCards({ portfolios, summary, step }: Props) {
                 </div>
               </div>
               <span className="badge mono">
-                {p.n_assets} assets{p.sharpe !== undefined ? ` · s ${p.sharpe.toFixed(2)}` : ''}
+                #{rank + 1} · {p.n_assets} assets
+                {p.sharpe !== undefined ? ` · s ${p.sharpe.toFixed(2)}` : ''}
               </span>
             </header>
 

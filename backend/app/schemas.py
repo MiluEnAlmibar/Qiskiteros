@@ -6,34 +6,38 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+DatasetId = Literal["synthetic", "msci_top10", "msci_top25"]
+
 
 class MarkowitzRequest(BaseModel):
-    n_select: int = Field(5, ge=1, description="How many stocks to pick")
+    dataset_id: DatasetId = Field(
+        "synthetic", description="Dataset used for portfolio optimization"
+    )
+    n_select: Literal[5] = Field(5, description="Exactly five stocks are selected")
     risk_aversion: float = Field(
         1.0, gt=0, description="λ in the mean-variance objective"
     )
-    weighting: Literal["equal", "markowitz"] = Field(
-        "markowitz",
-        description="How to weight the selected subset",
+    weighting: Literal["equal"] = Field(
+        "equal", description="Selected stocks receive equal allocations"
     )
-    selection: Literal["topk", "exact"] = Field(
-        "exact",
-        description="topk = continuous solution, keep k largest; exact = best k-subset",
+    selection: Literal["exact"] = Field(
+        "exact", description="Search all five-stock subsets"
     )
 
 
 class QAOARequest(BaseModel):
-    n_select: int = Field(5, ge=1, description="How many stocks to pick")
+    dataset_id: DatasetId = Field(
+        "synthetic", description="Dataset used for portfolio optimization"
+    )
+    n_select: Literal[5] = Field(5, description="Exactly five stocks are selected")
     risk_aversion: float = Field(
         1.0, gt=0, description="Risk aversion in the mean-variance objective"
     )
-    weighting: Literal["equal", "markowitz"] = Field(
-        "markowitz",
-        description="How to weight the selected subset",
+    weighting: Literal["equal"] = Field(
+        "equal", description="Selected stocks receive equal allocations"
     )
-    selection: Literal["topk", "exact"] = Field(
-        "exact",
-        description="Selection mode; the cached QAOA result supports exact selection",
+    selection: Literal["exact"] = Field(
+        "exact", description="QAOA selects exactly five stocks"
     )
 
 

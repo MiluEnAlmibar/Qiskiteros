@@ -147,7 +147,7 @@ def select_exact(
     for subset in combinations(range(n), k):
         indices = np.asarray(subset, dtype=np.int64)
         try:
-            candidate = _finalize(mu, cov, indices, risk_aversion, "markowitz")
+            candidate = _finalize(mu, cov, indices, risk_aversion, weighting)
         except OptimizationError:
             continue
         if candidate["utility"] > best_utility:
@@ -164,7 +164,7 @@ def optimize(
     cov: NDArray[np.float64],
     k: int,
     risk_aversion: float = 1.0,
-    weighting: Weighting = "markowitz",
+    weighting: Weighting = "equal",
     selection: Selection = "exact",
 ) -> dict[str, Any]:
     """Select k assets and weight them. Returns indices + weights + stats."""

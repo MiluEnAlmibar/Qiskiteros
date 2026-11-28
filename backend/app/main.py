@@ -7,8 +7,9 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import __version__, markowitz, qaoa, universe
+from app import __version__, markowitz, markowitz_cache, qaoa, universe
 from app.schemas import (
+    DatasetId,
     HealthResponse,
     MarkowitzRequest,
     OptimizeResponse,
@@ -39,9 +40,9 @@ def health() -> HealthResponse:
 
 
 @app.get("/api/universe", response_model=UniverseResponse)
-def get_universe() -> UniverseResponse:
-    tickers, mu, cov = universe.get_arrays()
-    stocks = universe.get_stocks()
+def get_universe(dataset_id: DatasetId = "synthetic") -> UniverseResponse:
+    tickers, mu, cov = universe.get_arrays(dataset_id)
+    stocks = universe.get_stocks(dataset_id)
     return UniverseResponse(
         tickers=tickers,
         expected_returns=[float(x) for x in mu],
@@ -62,7 +63,22 @@ def get_universe() -> UniverseResponse:
 
 @app.post("/api/optimize/markowitz", response_model=OptimizeResponse)
 def optimize_markowitz(request: MarkowitzRequest) -> OptimizeResponse:
-    tickers, mu, cov = universe.get_arrays()
+    if (
+        request.dataset_id == "msci_top25"
+        and request.n_select == markowitz_cache.DEFAULT_SETTINGS["n_select"]
+        and request.risk_aversion
+        == markowitz_cache.DEFAULT_SETTINGS["risk_aversion"]
+        and request.weighting == markowitz_cache.DEFAULT_SETTINGS["weighting"]
+        and request.selection == markowitz_cache.DEFAULT_SETTINGS["selection"]
+    ):
+        try:
+            return OptimizeResponse(
+                **markowitz_cache.load_default_cache(request.dataset_id)
+            )
+        except markowitz_cache.CacheUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    tickers, mu, cov = universe.get_arrays(request.dataset_id)
     try:
         result: dict[str, Any] = markowitz.optimize(
             mu,
@@ -100,7 +116,7 @@ def optimize_qaoa(request: QAOARequest) -> QAOAOptimizeResponse:
     supported = (
         request.n_select == 5
         and request.risk_aversion == 1.0
-        and request.weighting == "markowitz"
+        and request.weighting == "equal"
         and request.selection == "exact"
     )
     if not supported:
@@ -108,11 +124,11 @@ def optimize_qaoa(request: QAOARequest) -> QAOAOptimizeResponse:
             status_code=422,
             detail=(
                 "The precomputed QAOA demo supports only n_select=5, "
-                "risk_aversion=1.0, weighting='markowitz', and selection='exact'."
+                "risk_aversion=1.0, weighting='equal', and selection='exact'."
             ),
         )
     try:
-        result = qaoa.load_default_cache()
+        result = qaoa.load_default_cache(request.dataset_id)
     except qaoa.CacheUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     return QAOAOptimizeResponse(**result)

@@ -1,9 +1,10 @@
 {
-  "fingerprint": "094cfbe731c8ac55fc21d7919ecc9f236877df5006e17df10bad8493b8beccd5",
+  "dataset_id": "synthetic",
+  "fingerprint": "50491376fe28e98561afe6c55a4630e189fc5ade511474c5fcacee4ac296353b",
   "settings": {
     "n_select": 5,
     "risk_aversion": 1.0,
-    "weighting": "markowitz",
+    "weighting": "equal",
     "selection": "exact",
     "depth": 2,
     "shots": 4096,
@@ -15,30 +16,30 @@
     "algorithm": "qaoa",
     "tickers": [
       "AURX",
+      "CRYN",
       "DLTH",
-      "EMBR",
-      "GRNT",
+      "FLUX",
       "IVRY"
     ],
     "weights": {
-      "AURX": 0.499028,
-      "DLTH": 0.391443,
-      "EMBR": 0.0239,
-      "GRNT": 0.0,
-      "IVRY": 0.08563
+      "AURX": 0.2,
+      "CRYN": 0.2,
+      "DLTH": 0.2,
+      "FLUX": 0.2,
+      "IVRY": 0.2
     },
-    "expected_return": 0.11495,
-    "risk": 0.18272,
-    "sharpe": 0.629106,
-    "utility": 0.081564,
+    "expected_return": 0.1238,
+    "risk": 0.196909,
+    "sharpe": 0.628718,
+    "utility": 0.085027,
     "n_select": 5,
     "selection": "qaoa",
-    "weighting": "markowitz",
+    "weighting": "equal",
     "risk_aversion": 1.0,
     "depth": 2,
     "shots": 4096,
-    "valid_fraction": 0.461181640625,
-    "approximation_ratio": 0.654466,
-    "probability_optimal": 0.003173828125
+    "valid_fraction": 0.531494140625,
+    "approximation_ratio": 0.539749,
+    "probability_optimal": 0.002197265625
   }
 }

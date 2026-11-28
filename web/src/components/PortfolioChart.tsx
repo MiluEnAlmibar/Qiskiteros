@@ -66,7 +66,7 @@ export function PortfolioChart({ timeline, portfolios, step, yDomain }: Props) {
       <div className="chart-header">
         <div>
           <h2>Portfolio value over time</h2>
-          <p className="muted">Equal-weighted baskets · base value 100 · monthly steps</p>
+          <p className="muted">Base value 100 · monthly steps</p>
         </div>
         <div className="chart-date mono">
           <span className="muted">As of</span> {timeline[lastIndex]}

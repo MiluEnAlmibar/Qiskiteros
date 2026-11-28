@@ -1,0 +1,1006 @@
+{
+  "dataset": "MSCI World top-100 market-cap proxy, 2012-2017",
+  "period": {
+    "start_month": "2012-05",
+    "end_month": "2017-12",
+    "frequency": "monthly"
+  },
+  "price_field": "Yahoo Finance monthly adjusted close",
+  "ranking_source": "https://marketcapranked.com/rankings/2012/",
+  "price_source": "Yahoo Finance chart API (query1.finance.yahoo.com)",
+  "methodology": "Used the source’s 2012 market-cap ranking pages (ranks 1-300), excluded known emerging-market issuers and emerging-market listing suffixes, then selected the first 100 remaining issuers with available adjusted-close history. This is a market-cap-ranked developed-market proxy, not official MSCI World membership. Ticker/country classifications and issuer naming can differ from historical MSCI data.",
+  "selection_filter": {
+    "excluded_listing_suffixes": [
+      ".KS",
+      ".NS",
+      ".SA",
+      ".TW",
+      ".SS",
+      ".SZ"
+    ],
+    "excluded_tickers": [
+      "TSM",
+      "BIDU",
+      "HDB",
+      "IBN",
+      "BBD",
+      "PBR",
+      "VALE",
+      "ITUB",
+      "INFY",
+      "WIT",
+      "ABEV",
+      "AMX",
+      "BABA",
+      "PDD",
+      "NIO",
+      "XPEV",
+      "LI",
+      "JD"
+    ],
+    "excluded_issuer_name_matches": [
+      "China Mobile",
+      "China Construction",
+      "Tencent",
+      "Taiwan Semiconductor",
+      "Samsung Electronics",
+      "Ambev",
+      "América Móvil",
+      "America Movil",
+      "HDFC Bank",
+      "Reliance Industries",
+      "Baidu",
+      "Industrial and Commercial Bank",
+      "ICICI Bank",
+      "Banco Bradesco",
+      "State Bank of India",
+      "Petrobras",
+      "Tata Consultancy",
+      "Ping An Insurance",
+      "Bharti Airtel",
+      "Wipro",
+      "ITC Limited",
+      "Hindustan Unilever",
+      "SK hynix",
+      "Vale S.A.",
+      "Itaú",
+      "Itau Unibanco",
+      "Alibaba",
+      "Pinduoduo",
+      "NIO Inc.",
+      "Xiaomi",
+      "PetroChina",
+      "China Life",
+      "Saudi Aramco",
+      "Gazprom",
+      "Rosneft"
+    ],
+    "retained_hong_kong_tickers": [
+      "0005.HK",
+      "0016.HK"
+    ],
+    "unavailable_price_ticker": {
+      "source_rank": 22,
+      "ticker": "WBD",
+      "reason": "Yahoo Finance returned no chart history; the next qualifying ranked company was used."
+    }
+  },
+  "limitations": [
+    "Not an official MSCI constituent or free-float market-cap dataset.",
+    "The ranking source does not provide a complete historical domicile classification; filtering uses listing suffixes and a documented set of issuer exclusions.",
+    "Yahoo Finance data may reflect ticker changes and historical back-adjustments.",
+    "Prices remain in each listing currency; see per-ticker currency metadata."
+  ],
+  "months": 68,
+  "stocks": [
+    {
+      "source_rank": 1,
+      "company": "Apple Inc.",
+      "source_ticker": "AAPL",
+      "yahoo_ticker": "AAPL",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 2,
+      "company": "Exxon Mobil Corporation",
+      "source_ticker": "XOM",
+      "yahoo_ticker": "XOM",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 3,
+      "company": "Microsoft Corporation",
+      "source_ticker": "MSFT",
+      "yahoo_ticker": "MSFT",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 4,
+      "company": "Walmart Inc.",
+      "source_ticker": "WMT",
+      "yahoo_ticker": "WMT",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 5,
+      "company": "Amazon.com, Inc.",
+      "source_ticker": "AMZN",
+      "yahoo_ticker": "AMZN",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 6,
+      "company": "Berkshire Hathaway Inc.",
+      "source_ticker": "BRK-B",
+      "yahoo_ticker": "BRK-B",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 7,
+      "company": "Chevron Corporation",
+      "source_ticker": "CVX",
+      "yahoo_ticker": "CVX",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 9,
+      "company": "Johnson & Johnson",
+      "source_ticker": "JNJ",
+      "yahoo_ticker": "JNJ",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 10,
+      "company": "Nestlé S.A.",
+      "source_ticker": "NESN.SW",
+      "yahoo_ticker": "NESN.SW",
+      "currency": "CHF",
+      "exchange": "EBS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 11,
+      "company": "The Procter & Gamble Company",
+      "source_ticker": "PG",
+      "yahoo_ticker": "PG",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 12,
+      "company": "The Coca-Cola Company",
+      "source_ticker": "KO",
+      "yahoo_ticker": "KO",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 13,
+      "company": "International Business Machines Corporation",
+      "source_ticker": "IBM",
+      "yahoo_ticker": "IBM",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 14,
+      "company": "Alphabet Inc.",
+      "source_ticker": "GOOGL",
+      "yahoo_ticker": "GOOGL",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 15,
+      "company": "Shell plc",
+      "source_ticker": "SHEL",
+      "yahoo_ticker": "SHEL",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 17,
+      "company": "Verizon Communications Inc.",
+      "source_ticker": "VZ",
+      "yahoo_ticker": "VZ",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 18,
+      "company": "HSBC Holdings plc",
+      "source_ticker": "0005.HK",
+      "yahoo_ticker": "0005.HK",
+      "currency": "HKD",
+      "exchange": "HKG",
+      "months_available": 68
+    },
+    {
+      "source_rank": 20,
+      "company": "GE Aerospace",
+      "source_ticker": "GE",
+      "yahoo_ticker": "GE",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 21,
+      "company": "JPMorgan Chase & Co.",
+      "source_ticker": "JPM",
+      "yahoo_ticker": "JPM",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 24,
+      "company": "Oracle Corporation",
+      "source_ticker": "ORCL",
+      "yahoo_ticker": "ORCL",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 25,
+      "company": "Pfizer Inc.",
+      "source_ticker": "PFE",
+      "yahoo_ticker": "PFE",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 26,
+      "company": "The Walt Disney Company",
+      "source_ticker": "DIS",
+      "yahoo_ticker": "DIS",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 27,
+      "company": "SAP SE",
+      "source_ticker": "SAP",
+      "yahoo_ticker": "SAP",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 28,
+      "company": "Intel Corporation",
+      "source_ticker": "INTC",
+      "yahoo_ticker": "INTC",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 29,
+      "company": "SLB N.V.",
+      "source_ticker": "SLB",
+      "yahoo_ticker": "SLB",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 30,
+      "company": "Wells Fargo & Company",
+      "source_ticker": "WFC",
+      "yahoo_ticker": "WFC",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 31,
+      "company": "AT&T Inc.",
+      "source_ticker": "T",
+      "yahoo_ticker": "T",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 32,
+      "company": "Philip Morris International Inc.",
+      "source_ticker": "PM",
+      "yahoo_ticker": "PM",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 33,
+      "company": "Bank of America Corporation",
+      "source_ticker": "BAC",
+      "yahoo_ticker": "BAC",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 34,
+      "company": "Merck & Co., Inc.",
+      "source_ticker": "MRK",
+      "yahoo_ticker": "MRK",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 36,
+      "company": "PepsiCo, Inc.",
+      "source_ticker": "PEP",
+      "yahoo_ticker": "PEP",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 37,
+      "company": "Novartis AG",
+      "source_ticker": "NOVN.SW",
+      "yahoo_ticker": "NOVN.SW",
+      "currency": "CHF",
+      "exchange": "EBS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 38,
+      "company": "Meta Platforms, Inc.",
+      "source_ticker": "META",
+      "yahoo_ticker": "META",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 39,
+      "company": "LVMH Moët Hennessy - Louis Vuitton, Société Européenne",
+      "source_ticker": "MC.PA",
+      "yahoo_ticker": "MC.PA",
+      "currency": "EUR",
+      "exchange": "PAR",
+      "months_available": 68
+    },
+    {
+      "source_rank": 40,
+      "company": "Visa Inc.",
+      "source_ticker": "V",
+      "yahoo_ticker": "V",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 41,
+      "company": "Sanofi",
+      "source_ticker": "SAN.PA",
+      "yahoo_ticker": "SAN.PA",
+      "currency": "EUR",
+      "exchange": "PAR",
+      "months_available": 68
+    },
+    {
+      "source_rank": 42,
+      "company": "Cisco Systems, Inc.",
+      "source_ticker": "CSCO",
+      "yahoo_ticker": "CSCO",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 43,
+      "company": "RTX Corporation",
+      "source_ticker": "RTX",
+      "yahoo_ticker": "RTX",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 46,
+      "company": "The Boeing Company",
+      "source_ticker": "BA",
+      "yahoo_ticker": "BA",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 47,
+      "company": "Occidental Petroleum Corporation",
+      "source_ticker": "OXY",
+      "yahoo_ticker": "OXY",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 48,
+      "company": "L'Oréal S.A.",
+      "source_ticker": "OR.PA",
+      "yahoo_ticker": "OR.PA",
+      "currency": "EUR",
+      "exchange": "PAR",
+      "months_available": 68
+    },
+    {
+      "source_rank": 49,
+      "company": "Banco Santander, S.A.",
+      "source_ticker": "SAN.MC",
+      "yahoo_ticker": "SAN.MC",
+      "currency": "EUR",
+      "exchange": "MCE",
+      "months_available": 68
+    },
+    {
+      "source_rank": 50,
+      "company": "Toyota Motor Corporation",
+      "source_ticker": "7203.T",
+      "yahoo_ticker": "7203.T",
+      "currency": "JPY",
+      "exchange": "JPX",
+      "months_available": 68
+    },
+    {
+      "source_rank": 51,
+      "company": "AstraZeneca PLC",
+      "source_ticker": "AZN",
+      "yahoo_ticker": "AZN",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 53,
+      "company": "Comcast Corporation",
+      "source_ticker": "CMCSA",
+      "yahoo_ticker": "CMCSA",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 54,
+      "company": "QUALCOMM Incorporated",
+      "source_ticker": "QCOM",
+      "yahoo_ticker": "QCOM",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 55,
+      "company": "The Home Depot, Inc.",
+      "source_ticker": "HD",
+      "yahoo_ticker": "HD",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 56,
+      "company": "BHP Group Limited",
+      "source_ticker": "BHP.AX",
+      "yahoo_ticker": "BHP.AX",
+      "currency": "AUD",
+      "exchange": "ASX",
+      "months_available": 68
+    },
+    {
+      "source_rank": 57,
+      "company": "McDonald's Corporation",
+      "source_ticker": "MCD",
+      "yahoo_ticker": "MCD",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 58,
+      "company": "Bristol-Myers Squibb Company",
+      "source_ticker": "BMY",
+      "yahoo_ticker": "BMY",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 59,
+      "company": "TotalEnergies SE",
+      "source_ticker": "TTE.PA",
+      "yahoo_ticker": "TTE.PA",
+      "currency": "EUR",
+      "exchange": "PAR",
+      "months_available": 68
+    },
+    {
+      "source_rank": 60,
+      "company": "Abbott Laboratories",
+      "source_ticker": "ABT",
+      "yahoo_ticker": "ABT",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 61,
+      "company": "Mastercard Incorporated",
+      "source_ticker": "MA",
+      "yahoo_ticker": "MA",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 62,
+      "company": "UnitedHealth Group Incorporated",
+      "source_ticker": "UNH",
+      "yahoo_ticker": "UNH",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 63,
+      "company": "Linde plc",
+      "source_ticker": "LIN",
+      "yahoo_ticker": "LIN",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 64,
+      "company": "Freeport-McMoRan Inc.",
+      "source_ticker": "FCX",
+      "yahoo_ticker": "FCX",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 66,
+      "company": "Siemens Aktiengesellschaft",
+      "source_ticker": "SIE.DE",
+      "yahoo_ticker": "SIE.DE",
+      "currency": "EUR",
+      "exchange": "GER",
+      "months_available": 68
+    },
+    {
+      "source_rank": 67,
+      "company": "Newmont Corporation",
+      "source_ticker": "NEM",
+      "yahoo_ticker": "NEM",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 68,
+      "company": "Commonwealth Bank of Australia",
+      "source_ticker": "CBA.AX",
+      "yahoo_ticker": "CBA.AX",
+      "currency": "AUD",
+      "exchange": "ASX",
+      "months_available": 68
+    },
+    {
+      "source_rank": 69,
+      "company": "Royal Bank of Canada",
+      "source_ticker": "RY.TO",
+      "yahoo_ticker": "RY.TO",
+      "currency": "CAD",
+      "exchange": "TOR",
+      "months_available": 68
+    },
+    {
+      "source_rank": 70,
+      "company": "BASF SE",
+      "source_ticker": "BAS.DE",
+      "yahoo_ticker": "BAS.DE",
+      "currency": "EUR",
+      "exchange": "GER",
+      "months_available": 68
+    },
+    {
+      "source_rank": 71,
+      "company": "Salesforce, Inc.",
+      "source_ticker": "CRM",
+      "yahoo_ticker": "CRM",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 72,
+      "company": "Eli Lilly and Company",
+      "source_ticker": "LLY",
+      "yahoo_ticker": "LLY",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 73,
+      "company": "Enbridge Inc.",
+      "source_ticker": "ENB.TO",
+      "yahoo_ticker": "ENB.TO",
+      "currency": "CAD",
+      "exchange": "TOR",
+      "months_available": 68
+    },
+    {
+      "source_rank": 74,
+      "company": "Novo Nordisk A/S",
+      "source_ticker": "NOVO-B.CO",
+      "yahoo_ticker": "NOVO-B.CO",
+      "currency": "DKK",
+      "exchange": "CPH",
+      "months_available": 68
+    },
+    {
+      "source_rank": 75,
+      "company": "American Express Company",
+      "source_ticker": "AXP",
+      "yahoo_ticker": "AXP",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 76,
+      "company": "UBS Group AG",
+      "source_ticker": "UBSG.SW",
+      "yahoo_ticker": "UBSG.SW",
+      "currency": "CHF",
+      "exchange": "EBS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 77,
+      "company": "Accenture plc",
+      "source_ticker": "ACN",
+      "yahoo_ticker": "ACN",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 78,
+      "company": "Amgen Inc.",
+      "source_ticker": "AMGN",
+      "yahoo_ticker": "AMGN",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 79,
+      "company": "Costco Wholesale Corporation",
+      "source_ticker": "COST",
+      "yahoo_ticker": "COST",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 80,
+      "company": "U.S. Bancorp",
+      "source_ticker": "USB",
+      "yahoo_ticker": "USB",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 81,
+      "company": "Gilead Sciences, Inc.",
+      "source_ticker": "GILD",
+      "yahoo_ticker": "GILD",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 82,
+      "company": "Colgate-Palmolive Company",
+      "source_ticker": "CL",
+      "yahoo_ticker": "CL",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 83,
+      "company": "Caterpillar Inc.",
+      "source_ticker": "CAT",
+      "yahoo_ticker": "CAT",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 84,
+      "company": "The Toronto-Dominion Bank",
+      "source_ticker": "TD.TO",
+      "yahoo_ticker": "TD.TO",
+      "currency": "CAD",
+      "exchange": "TOR",
+      "months_available": 68
+    },
+    {
+      "source_rank": 85,
+      "company": "The Goldman Sachs Group, Inc.",
+      "source_ticker": "GS",
+      "yahoo_ticker": "GS",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 86,
+      "company": "Duke Energy Corporation",
+      "source_ticker": "DUK",
+      "yahoo_ticker": "DUK",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 89,
+      "company": "Westpac Banking Corporation",
+      "source_ticker": "WBC.AX",
+      "yahoo_ticker": "WBC.AX",
+      "currency": "AUD",
+      "exchange": "ASX",
+      "months_available": 68
+    },
+    {
+      "source_rank": 90,
+      "company": "Union Pacific Corporation",
+      "source_ticker": "UNP",
+      "yahoo_ticker": "UNP",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 92,
+      "company": "Honeywell International Inc.",
+      "source_ticker": "HON",
+      "yahoo_ticker": "HON",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 93,
+      "company": "The Southern Company",
+      "source_ticker": "SO",
+      "yahoo_ticker": "SO",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 95,
+      "company": "The Bank of Nova Scotia",
+      "source_ticker": "BNS.TO",
+      "yahoo_ticker": "BNS.TO",
+      "currency": "CAD",
+      "exchange": "TOR",
+      "months_available": 68
+    },
+    {
+      "source_rank": 96,
+      "company": "Deutsche Telekom AG",
+      "source_ticker": "DTE.DE",
+      "yahoo_ticker": "DTE.DE",
+      "currency": "EUR",
+      "exchange": "GER",
+      "months_available": 68
+    },
+    {
+      "source_rank": 97,
+      "company": "Dominion Energy, Inc.",
+      "source_ticker": "D",
+      "yahoo_ticker": "D",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 98,
+      "company": "Ford Motor Company",
+      "source_ticker": "F",
+      "yahoo_ticker": "F",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 99,
+      "company": "BNP Paribas SA",
+      "source_ticker": "BNP.PA",
+      "yahoo_ticker": "BNP.PA",
+      "currency": "EUR",
+      "exchange": "PAR",
+      "months_available": 68
+    },
+    {
+      "source_rank": 101,
+      "company": "Welltower Inc.",
+      "source_ticker": "WELL",
+      "yahoo_ticker": "WELL",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 102,
+      "company": "Sun Hung Kai Properties Limited",
+      "source_ticker": "0016.HK",
+      "yahoo_ticker": "0016.HK",
+      "currency": "HKD",
+      "exchange": "HKG",
+      "months_available": 68
+    },
+    {
+      "source_rank": 103,
+      "company": "Eni S.p.A.",
+      "source_ticker": "ENI.MI",
+      "yahoo_ticker": "ENI.MI",
+      "currency": "EUR",
+      "exchange": "MIL",
+      "months_available": 68
+    },
+    {
+      "source_rank": 104,
+      "company": "NextEra Energy, Inc.",
+      "source_ticker": "NEE",
+      "yahoo_ticker": "NEE",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 105,
+      "company": "Mondelez International, Inc.",
+      "source_ticker": "MDLZ",
+      "yahoo_ticker": "MDLZ",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 107,
+      "company": "Chubb Limited",
+      "source_ticker": "CB",
+      "yahoo_ticker": "CB",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 108,
+      "company": "Schneider Electric S.E.",
+      "source_ticker": "SU.PA",
+      "yahoo_ticker": "SU.PA",
+      "currency": "EUR",
+      "exchange": "PAR",
+      "months_available": 68
+    },
+    {
+      "source_rank": 109,
+      "company": "Takeda Pharmaceutical Company Limited",
+      "source_ticker": "4502.T",
+      "yahoo_ticker": "4502.T",
+      "currency": "JPY",
+      "exchange": "JPX",
+      "months_available": 68
+    },
+    {
+      "source_rank": 110,
+      "company": "ABB Ltd",
+      "source_ticker": "ABBN.SW",
+      "yahoo_ticker": "ABBN.SW",
+      "currency": "CHF",
+      "exchange": "EBS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 111,
+      "company": "Starbucks Corporation",
+      "source_ticker": "SBUX",
+      "yahoo_ticker": "SBUX",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 112,
+      "company": "ANZ Group Holdings Limited",
+      "source_ticker": "ANZ.AX",
+      "yahoo_ticker": "ANZ.AX",
+      "currency": "AUD",
+      "exchange": "ASX",
+      "months_available": 68
+    },
+    {
+      "source_rank": 113,
+      "company": "BlackRock, Inc.",
+      "source_ticker": "BLK",
+      "yahoo_ticker": "BLK",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 114,
+      "company": "Prologis, Inc.",
+      "source_ticker": "PLD",
+      "yahoo_ticker": "PLD",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 115,
+      "company": "Altria Group, Inc.",
+      "source_ticker": "MO",
+      "yahoo_ticker": "MO",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 116,
+      "company": "Thermo Fisher Scientific Inc.",
+      "source_ticker": "TMO",
+      "yahoo_ticker": "TMO",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    }
+  ],
+  "omitted_ranked_candidates_without_data": [
+    {
+      "source_rank": 22,
+      "company": "Warner Bros. Discovery, Inc.",
+      "source_ticker": "WBD",
+      "reason": "HTTPError: HTTP Error 400: Bad Request"
+    }
+  ],
+  "coverage_note": "The dataset starts in 2012-05 because META was not publicly traded before then; the four earlier months are omitted for every ticker."
+}

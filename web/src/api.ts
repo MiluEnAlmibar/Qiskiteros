@@ -1,16 +1,17 @@
-import type { OptimizeResponse, QAOAResponse } from './types'
+import type { DatasetId, OptimizeResponse, QAOAResponse } from './types'
 
 export async function optimizeMarkowitz(
-  nSelect = 5,
+  datasetId: DatasetId = 'synthetic',
 ): Promise<OptimizeResponse | null> {
   try {
     const res = await fetch('/api/optimize/markowitz', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        n_select: nSelect,
+        dataset_id: datasetId,
+        n_select: 5,
         selection: 'exact',
-        weighting: 'markowitz',
+        weighting: 'equal',
       }),
     })
     if (!res.ok) return null
@@ -20,15 +21,18 @@ export async function optimizeMarkowitz(
   }
 }
 
-export async function optimizeQaoa(): Promise<QAOAResponse> {
+export async function optimizeQaoa(
+  datasetId: DatasetId = 'synthetic',
+): Promise<QAOAResponse> {
   const res = await fetch('/api/optimize/qaoa', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
+      dataset_id: datasetId,
       n_select: 5,
       risk_aversion: 1,
       selection: 'exact',
-      weighting: 'markowitz',
+      weighting: 'equal',
     }),
   })
   if (!res.ok) {

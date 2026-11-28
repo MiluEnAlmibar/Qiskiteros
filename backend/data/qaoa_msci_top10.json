@@ -1,0 +1,45 @@
+{
+  "dataset_id": "msci_top10",
+  "fingerprint": "c7210942d53f9c73c2006a73265f27e4af0296bec3e257df0734c0ecdd4acf91",
+  "settings": {
+    "n_select": 5,
+    "risk_aversion": 1.0,
+    "weighting": "equal",
+    "selection": "exact",
+    "depth": 2,
+    "shots": 4096,
+    "seed": 42,
+    "starts": 3,
+    "maxiter": 120
+  },
+  "result": {
+    "algorithm": "qaoa",
+    "tickers": [
+      "AAPL",
+      "MSFT",
+      "AMZN",
+      "BRK-B",
+      "JNJ"
+    ],
+    "weights": {
+      "AAPL": 0.2,
+      "MSFT": 0.2,
+      "AMZN": 0.2,
+      "BRK-B": 0.2,
+      "JNJ": 0.2
+    },
+    "expected_return": 0.222724,
+    "risk": 0.125279,
+    "sharpe": 1.777823,
+    "utility": 0.207029,
+    "n_select": 5,
+    "selection": "qaoa",
+    "weighting": "equal",
+    "risk_aversion": 1.0,
+    "depth": 2,
+    "shots": 4096,
+    "valid_fraction": 0.473388671875,
+    "approximation_ratio": 0.537467,
+    "probability_optimal": 0.00341796875
+  }
+}

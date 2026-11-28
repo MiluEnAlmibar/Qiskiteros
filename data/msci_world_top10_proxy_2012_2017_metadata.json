@@ -1,0 +1,198 @@
+{
+  "dataset": "MSCI World top-10 market-cap proxy, 2012-2017",
+  "period": {
+    "start_month": "2012-05",
+    "end_month": "2017-12",
+    "frequency": "monthly"
+  },
+  "price_field": "Yahoo Finance monthly adjusted close",
+  "ranking_source": "https://marketcapranked.com/rankings/2012/",
+  "price_source": "Yahoo Finance chart API (query1.finance.yahoo.com)",
+  "methodology": "Used the source’s 2012 market-cap ranking pages (ranks 1-300), excluded known emerging-market issuers and emerging-market listing suffixes, then selected the first 100 remaining issuers with available adjusted-close history. This is a market-cap-ranked developed-market proxy, not official MSCI World membership. Ticker/country classifications and issuer naming can differ from historical MSCI data.",
+  "selection_filter": {
+    "excluded_listing_suffixes": [
+      ".KS",
+      ".NS",
+      ".SA",
+      ".TW",
+      ".SS",
+      ".SZ"
+    ],
+    "excluded_tickers": [
+      "TSM",
+      "BIDU",
+      "HDB",
+      "IBN",
+      "BBD",
+      "PBR",
+      "VALE",
+      "ITUB",
+      "INFY",
+      "WIT",
+      "ABEV",
+      "AMX",
+      "BABA",
+      "PDD",
+      "NIO",
+      "XPEV",
+      "LI",
+      "JD"
+    ],
+    "excluded_issuer_name_matches": [
+      "China Mobile",
+      "China Construction",
+      "Tencent",
+      "Taiwan Semiconductor",
+      "Samsung Electronics",
+      "Ambev",
+      "América Móvil",
+      "America Movil",
+      "HDFC Bank",
+      "Reliance Industries",
+      "Baidu",
+      "Industrial and Commercial Bank",
+      "ICICI Bank",
+      "Banco Bradesco",
+      "State Bank of India",
+      "Petrobras",
+      "Tata Consultancy",
+      "Ping An Insurance",
+      "Bharti Airtel",
+      "Wipro",
+      "ITC Limited",
+      "Hindustan Unilever",
+      "SK hynix",
+      "Vale S.A.",
+      "Itaú",
+      "Itau Unibanco",
+      "Alibaba",
+      "Pinduoduo",
+      "NIO Inc.",
+      "Xiaomi",
+      "PetroChina",
+      "China Life",
+      "Saudi Aramco",
+      "Gazprom",
+      "Rosneft"
+    ],
+    "retained_hong_kong_tickers": [
+      "0005.HK",
+      "0016.HK"
+    ],
+    "unavailable_price_ticker": {
+      "source_rank": 22,
+      "ticker": "WBD",
+      "reason": "Yahoo Finance returned no chart history; the next qualifying ranked company was used."
+    }
+  },
+  "limitations": [
+    "Not an official MSCI constituent or free-float market-cap dataset.",
+    "The ranking source does not provide a complete historical domicile classification; filtering uses listing suffixes and a documented set of issuer exclusions.",
+    "Yahoo Finance data may reflect ticker changes and historical back-adjustments.",
+    "Prices remain in each listing currency; see per-ticker currency metadata."
+  ],
+  "months": 68,
+  "stocks": [
+    {
+      "source_rank": 1,
+      "company": "Apple Inc.",
+      "source_ticker": "AAPL",
+      "yahoo_ticker": "AAPL",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 2,
+      "company": "Exxon Mobil Corporation",
+      "source_ticker": "XOM",
+      "yahoo_ticker": "XOM",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 3,
+      "company": "Microsoft Corporation",
+      "source_ticker": "MSFT",
+      "yahoo_ticker": "MSFT",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 4,
+      "company": "Walmart Inc.",
+      "source_ticker": "WMT",
+      "yahoo_ticker": "WMT",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 5,
+      "company": "Amazon.com, Inc.",
+      "source_ticker": "AMZN",
+      "yahoo_ticker": "AMZN",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 6,
+      "company": "Berkshire Hathaway Inc.",
+      "source_ticker": "BRK-B",
+      "yahoo_ticker": "BRK-B",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 7,
+      "company": "Chevron Corporation",
+      "source_ticker": "CVX",
+      "yahoo_ticker": "CVX",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 9,
+      "company": "Johnson & Johnson",
+      "source_ticker": "JNJ",
+      "yahoo_ticker": "JNJ",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 10,
+      "company": "Nestlé S.A.",
+      "source_ticker": "NESN.SW",
+      "yahoo_ticker": "NESN.SW",
+      "currency": "CHF",
+      "exchange": "EBS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 11,
+      "company": "The Procter & Gamble Company",
+      "source_ticker": "PG",
+      "yahoo_ticker": "PG",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    }
+  ],
+  "omitted_ranked_candidates_without_data": [
+    {
+      "source_rank": 22,
+      "company": "Warner Bros. Discovery, Inc.",
+      "source_ticker": "WBD",
+      "reason": "HTTPError: HTTP Error 400: Bad Request"
+    }
+  ],
+  "coverage_note": "The dataset starts in 2012-05 because META was not publicly traded before then; the four earlier months are omitted for every ticker.",
+  "parent_dataset": "data/msci_world_top100_proxy_2012_2017.csv",
+  "selection_method": "The ten lowest 2012 source ranks in the parent developed-market proxy, ordered by source rank."
+}

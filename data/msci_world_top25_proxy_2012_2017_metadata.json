@@ -1,0 +1,258 @@
+{
+  "dataset": "Historical MSCI World top-25 proxy, 2012-2017",
+  "period": {
+    "start_month": "2012-05",
+    "end_month": "2017-12",
+    "frequency": "monthly"
+  },
+  "price_field": "Yahoo Finance monthly adjusted close",
+  "ranking_source": "https://marketcapranked.com/rankings/2012/",
+  "price_source": "Yahoo Finance chart API (query1.finance.yahoo.com)",
+  "methodology": "Used the source’s 2012 market-cap ranking pages (ranks 1-300), excluded known emerging-market issuers and emerging-market listing suffixes, then selected the first 100 remaining issuers with available adjusted-close history. This is a market-cap-ranked developed-market proxy, not official MSCI World membership. Ticker/country classifications and issuer naming can differ from historical MSCI data.",
+  "selection_filter": "Top 25 source-ranked holdings from the parent top-100 proxy; ranking gaps are retained where excluded candidates had no usable data.",
+  "limitations": [
+    "Not an official MSCI constituent or free-float market-cap dataset.",
+    "The ranking source does not provide a complete historical domicile classification; filtering uses listing suffixes and a documented set of issuer exclusions.",
+    "Yahoo Finance data may reflect ticker changes and historical back-adjustments.",
+    "Prices remain in each listing currency; see per-ticker currency metadata."
+  ],
+  "months": 68,
+  "stocks": [
+    {
+      "source_rank": 1,
+      "company": "Apple Inc.",
+      "source_ticker": "AAPL",
+      "yahoo_ticker": "AAPL",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 2,
+      "company": "Exxon Mobil Corporation",
+      "source_ticker": "XOM",
+      "yahoo_ticker": "XOM",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 3,
+      "company": "Microsoft Corporation",
+      "source_ticker": "MSFT",
+      "yahoo_ticker": "MSFT",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 4,
+      "company": "Walmart Inc.",
+      "source_ticker": "WMT",
+      "yahoo_ticker": "WMT",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 5,
+      "company": "Amazon.com, Inc.",
+      "source_ticker": "AMZN",
+      "yahoo_ticker": "AMZN",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 6,
+      "company": "Berkshire Hathaway Inc.",
+      "source_ticker": "BRK-B",
+      "yahoo_ticker": "BRK-B",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 7,
+      "company": "Chevron Corporation",
+      "source_ticker": "CVX",
+      "yahoo_ticker": "CVX",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 9,
+      "company": "Johnson & Johnson",
+      "source_ticker": "JNJ",
+      "yahoo_ticker": "JNJ",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 10,
+      "company": "Nestlé S.A.",
+      "source_ticker": "NESN.SW",
+      "yahoo_ticker": "NESN.SW",
+      "currency": "CHF",
+      "exchange": "EBS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 11,
+      "company": "The Procter & Gamble Company",
+      "source_ticker": "PG",
+      "yahoo_ticker": "PG",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 12,
+      "company": "The Coca-Cola Company",
+      "source_ticker": "KO",
+      "yahoo_ticker": "KO",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 13,
+      "company": "International Business Machines Corporation",
+      "source_ticker": "IBM",
+      "yahoo_ticker": "IBM",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 14,
+      "company": "Alphabet Inc.",
+      "source_ticker": "GOOGL",
+      "yahoo_ticker": "GOOGL",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 15,
+      "company": "Shell plc",
+      "source_ticker": "SHEL",
+      "yahoo_ticker": "SHEL",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 17,
+      "company": "Verizon Communications Inc.",
+      "source_ticker": "VZ",
+      "yahoo_ticker": "VZ",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 18,
+      "company": "HSBC Holdings plc",
+      "source_ticker": "0005.HK",
+      "yahoo_ticker": "0005.HK",
+      "currency": "HKD",
+      "exchange": "HKG",
+      "months_available": 68
+    },
+    {
+      "source_rank": 20,
+      "company": "GE Aerospace",
+      "source_ticker": "GE",
+      "yahoo_ticker": "GE",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 21,
+      "company": "JPMorgan Chase & Co.",
+      "source_ticker": "JPM",
+      "yahoo_ticker": "JPM",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 24,
+      "company": "Oracle Corporation",
+      "source_ticker": "ORCL",
+      "yahoo_ticker": "ORCL",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 25,
+      "company": "Pfizer Inc.",
+      "source_ticker": "PFE",
+      "yahoo_ticker": "PFE",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 26,
+      "company": "The Walt Disney Company",
+      "source_ticker": "DIS",
+      "yahoo_ticker": "DIS",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 27,
+      "company": "SAP SE",
+      "source_ticker": "SAP",
+      "yahoo_ticker": "SAP",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 28,
+      "company": "Intel Corporation",
+      "source_ticker": "INTC",
+      "yahoo_ticker": "INTC",
+      "currency": "USD",
+      "exchange": "NMS",
+      "months_available": 68
+    },
+    {
+      "source_rank": 29,
+      "company": "SLB N.V.",
+      "source_ticker": "SLB",
+      "yahoo_ticker": "SLB",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    },
+    {
+      "source_rank": 30,
+      "company": "Wells Fargo & Company",
+      "source_ticker": "WFC",
+      "yahoo_ticker": "WFC",
+      "currency": "USD",
+      "exchange": "NYQ",
+      "months_available": 68
+    }
+  ],
+  "omitted_ranked_candidates_without_data": [
+    {
+      "source_rank": 22,
+      "company": "Warner Bros. Discovery, Inc.",
+      "source_ticker": "WBD",
+      "reason": "HTTPError: HTTP Error 400: Bad Request"
+    }
+  ],
+  "coverage_note": "The dataset starts in 2012-05 because META was not publicly traded before then; the four earlier months are omitted for every ticker.",
+  "parent_dataset": "msci_world_top100_proxy_2012_2017.csv",
+  "selection_method": "The first 25 available developed-market companies ordered by source market-cap rank in the parent proxy."
+}

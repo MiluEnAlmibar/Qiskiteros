@@ -1,3 +1,5 @@
+export type DatasetId = 'synthetic' | 'msci_top10' | 'msci_top25'
+
 export interface StockMeta {
   ticker: string
   company: string
@@ -46,6 +48,8 @@ export interface Simulation {
     base_value: number
     weighting: string
     selection_note: string
+    start_month?: string
+    end_month?: string
   }
   timeline: string[]
   tickers: string[]
