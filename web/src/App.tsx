@@ -1,7 +1,8 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import simulation from './data/simulation.json'
-import type { Simulation } from './types'
+import type { Portfolio, Simulation } from './types'
 import { usePlayback } from './usePlayback'
+import { StockPicker } from './components/StockPicker'
 import { PortfolioChart } from './components/PortfolioChart'
 import { Controls } from './components/Controls'
 import { PortfolioCards } from './components/PortfolioCards'
@@ -9,16 +10,90 @@ import './App.css'
 
 const data = simulation as unknown as Simulation
 
+function userPortfolioValues(picks: string[]): number[] {
+  const n = data.timeline.length
+  if (picks.length === 0) return Array.from({ length: n }, () => 100)
+  return Array.from({ length: n }, (_, t) => {
+    const sum = picks.reduce((acc, ticker) => acc + data.stock_series[ticker][t], 0)
+    return sum / picks.length
+  })
+}
+
+function summarize(portfolios: Portfolio[]) {
+  return Object.fromEntries(
+    portfolios.map((p) => {
+      const start = p.values[0]
+      const end = p.values[p.values.length - 1]
+      const rets = p.tickers.map((t) => ({
+        ticker: t,
+        r: data.stock_series[t][data.stock_series[t].length - 1],
+      }))
+      rets.sort((a, b) => b.r - a.r)
+      return [
+        p.id,
+        {
+          final_value: end,
+          total_return_pct: Math.round((end - start) * 100) / 100,
+          best_stock: rets[0]?.ticker ?? '—',
+          worst_stock: rets[rets.length - 1]?.ticker ?? '—',
+        },
+      ]
+    }),
+  )
+}
+
 function App() {
+  const [view, setView] = useState<'select' | 'sim'>('select')
+  const [userPicks, setUserPicks] = useState<string[]>([])
+
+  const portfolios = useMemo<Portfolio[]>(() => {
+    return data.portfolios.map((p) => {
+      if (p.id !== 'user') return p
+      return {
+        ...p,
+        name: 'Your Picks',
+        description: 'Your hand-picked basket',
+        tickers: userPicks,
+        n_assets: userPicks.length,
+        values: userPortfolioValues(userPicks),
+      }
+    })
+  }, [userPicks])
+
+  const summary = useMemo(() => summarize(portfolios), [portfolios])
+
   const maxStep = data.timeline.length - 1
   const { step, playing, speed, setSpeed, toggle, reset, seek } = usePlayback(maxStep)
 
   const yDomain = useMemo<[number, number]>(() => {
-    const all = data.portfolios.flatMap((p) => p.values)
+    const all = portfolios.flatMap((p) => p.values)
     const min = Math.min(...all, 100)
     const max = Math.max(...all, 100)
     return [Math.floor(min / 25) * 25, Math.ceil(max / 25) * 25]
-  }, [])
+  }, [portfolios])
+
+  if (view === 'select') {
+    return (
+      <div className="app">
+        <StockPicker
+          stocks={data.stocks}
+          correlationSummary={data.correlation_summary}
+          correlationMatrix={data.correlation_matrix}
+          tickers={data.tickers}
+          selected={userPicks}
+          onChange={setUserPicks}
+          onStart={() => {
+            reset()
+            setView('sim')
+          }}
+        />
+        <footer className="footer muted">
+          Simulated data only — not investment advice. Price paths use{' '}
+          {data.metadata.model}.
+        </footer>
+      </div>
+    )
+  }
 
   const currentLabel = data.timeline[Math.min(Math.floor(step), maxStep)]
 
@@ -28,14 +103,14 @@ function App() {
         <div className="hero-kicker mono">Quantum Optimization · Stock Picking</div>
         <h1>Portfolio growth simulator</h1>
         <p className="hero-sub">
-          Four selection strategies on a 10-stock fictional universe, driven by a correlated
-          multi-year simulation. QAOA, Mean-Variance, and User Selection currently pick five
+          Your {userPicks.length}-stock basket against QAOA, Mean-Variance, and the total
+          market over five correlated simulated years. Algorithms currently pick five
           stocks at random — placeholders until real optimizers are wired in.
         </p>
         <div className="hero-stats">
           <div className="stat">
-            <span className="stat-label muted">Universe</span>
-            <span className="stat-value mono">{data.tickers.length} stocks</span>
+            <span className="stat-label muted">Your picks</span>
+            <span className="stat-value mono">{userPicks.length} stocks</span>
           </div>
           <div className="stat">
             <span className="stat-label muted">Horizon</span>
@@ -50,13 +125,25 @@ function App() {
             <span className="stat-value mono">#{data.metadata.seed}</span>
           </div>
         </div>
+        <div className="hero-actions">
+          <button type="button" className="btn" onClick={() => setView('select')}>
+            ← Change picks
+          </button>
+          <div className="pick-list mono">
+            {userPicks.map((t) => (
+              <span className="ticker" key={t}>
+                {t}
+              </span>
+            ))}
+          </div>
+        </div>
       </header>
 
       <main>
         <section className="panel chart-panel">
           <PortfolioChart
             timeline={data.timeline}
-            portfolios={data.portfolios}
+            portfolios={portfolios}
             step={step}
             yDomain={yDomain}
           />
@@ -77,15 +164,11 @@ function App() {
           <div className="section-head">
             <h2>Selection strategies</h2>
             <p className="muted">
-              Values update live with the playback cursor. Highlighted tickers are the best and
-              worst performers inside each basket at the horizon.
+              Values update live with the playback cursor. Highlighted tickers are the best
+              and worst performers inside each basket at the horizon.
             </p>
           </div>
-          <PortfolioCards
-            portfolios={data.portfolios}
-            summary={data.summary}
-            step={step}
-          />
+          <PortfolioCards portfolios={portfolios} summary={summary} step={step} />
         </section>
       </main>
 

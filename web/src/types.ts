@@ -6,6 +6,14 @@ export interface StockMeta {
   risk: number
 }
 
+export interface CorrelationSummary {
+  avg: number
+  min_ticker: string
+  min_corr: number
+  max_ticker: string
+  max_corr: number
+}
+
 export interface Portfolio {
   id: string
   name: string
@@ -40,6 +48,8 @@ export interface Simulation {
   stock_prices: Record<string, number[]>
   stock_series: Record<string, number[]>
   stocks: StockMeta[]
+  correlation_matrix: number[][]
+  correlation_summary: Record<string, CorrelationSummary>
   portfolios: Portfolio[]
   summary: Record<string, SimulationSummary>
 }

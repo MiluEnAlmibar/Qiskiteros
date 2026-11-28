@@ -168,6 +168,22 @@ stock_series = {
     for i, t in enumerate(tickers)
 }
 
+# Correlation summaries for the stock-picker cards
+corr_matrix = stocks["correlation_matrix"]
+corr_summary = {}
+for i, t in enumerate(tickers):
+    pairs = sorted(
+        [(tickers[j], corr_matrix[i][j]) for j in range(n) if j != i],
+        key=lambda x: x[1],
+    )
+    corr_summary[t] = {
+        "avg": round(sum(c for _, c in pairs) / len(pairs), 3),
+        "min_ticker": pairs[0][0],
+        "min_corr": round(pairs[0][1], 3),
+        "max_ticker": pairs[-1][0],
+        "max_corr": round(pairs[-1][1], 3),
+    }
+
 # Final summary for the UI
 summary = {
     p["id"]: {
@@ -203,6 +219,8 @@ simulation = {
     },
     "stock_series": stock_series,
     "stocks": stocks["stocks"],
+    "correlation_matrix": corr_matrix,
+    "correlation_summary": corr_summary,
     "portfolios": portfolios,
     "summary": summary,
 }
