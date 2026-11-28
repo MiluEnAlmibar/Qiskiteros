@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import type { CorrelationSummary, DatasetId, StockMeta } from '../types'
-import { DatasetSelector } from './DatasetSelector'
+import type { CorrelationSummary, StockMeta } from '../types'
 import { StockCard } from './StockCard'
 
 interface Props {
@@ -9,8 +8,6 @@ interface Props {
   correlationMatrix: number[][]
   tickers: string[]
   selected: string[]
-  datasetId: DatasetId
-  onDatasetChange: (datasetId: DatasetId) => void
   onChange: (next: string[]) => void
   onStart: () => void
 }
@@ -21,8 +18,6 @@ export function StockPicker({
   correlationMatrix,
   tickers,
   selected,
-  datasetId,
-  onDatasetChange,
   onChange,
   onStart,
 }: Props) {
@@ -50,13 +45,11 @@ export function StockPicker({
         <div className="hero-kicker mono">Quantum Optimization · Stock Picking</div>
         <h1>Build your portfolio</h1>
         <p className="hero-sub">
-          Pick any number of stocks from the selected dataset. Then compare your basket
-          against QAOA, a classical optimizer, and the equal-weighted market over the
-          selected period.
+          Pick any number of stocks from the MSCI World top-25 proxy. Then compare your
+          basket against QAOA, a classical optimizer, and the equal-weighted market over
+          the historical period.
         </p>
       </header>
-
-      <DatasetSelector value={datasetId} onChange={onDatasetChange} />
 
       <div className="picker-toolbar">
         <div>

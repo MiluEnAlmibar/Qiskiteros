@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
+from app import qaoa
 from app.main import app
 
 client = TestClient(app)
@@ -182,6 +183,27 @@ def test_qaoa_uses_msci_top25_precomputed_result() -> None:
     assert all(weight == 0.2 for weight in body["weights"].values())
 
 
+def test_qaoa_accepts_non_default_risk_aversion(monkeypatch) -> None:
+    calls = []
+
+    def fake_get_cached_or_compute(dataset_id, risk_aversion):
+        calls.append((dataset_id, risk_aversion))
+        result = qaoa.load_default_cache(dataset_id)
+        return {**result, "risk_aversion": risk_aversion}
+
+    monkeypatch.setattr(
+        "app.main.qaoa.get_cached_or_compute", fake_get_cached_or_compute
+    )
+    response = client.post(
+        "/api/optimize/qaoa",
+        json={"dataset_id": "msci_top10", "risk_aversion": 2.5},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["risk_aversion"] == 2.5
+    assert calls == [("msci_top10", 2.5)]
+
+
 def test_qaoa_rejects_unsupported_settings() -> None:
     response = client.post("/api/optimize/qaoa", json={"n_select": 4})
     assert response.status_code == 422
@@ -203,8 +225,14 @@ def test_advisor_rejects_duplicate_or_unknown_holdings() -> None:
     assert "not in the selected dataset" in unknown.json()["detail"]
 
 
-def test_advisor_returns_equal_weight_swap_recommendations(monkeypatch) -> None:
-    def fake_plan(tickers, mu, cov, holdings, max_swaps):
+def test_advisor_returns_equal_weight_swap_recommendations(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setattr("app.main.advisor_cache.CACHE_DIR", tmp_path)
+    received_settings = []
+
+    def fake_plan(tickers, mu, cov, holdings, max_swaps, risk_aversion):
+        received_settings.append((max_swaps, risk_aversion))
         return {
             "algorithm": "qaoa_feasible_swap",
             "current_tickers": holdings,
@@ -238,8 +266,8 @@ def test_advisor_returns_equal_weight_swap_recommendations(monkeypatch) -> None:
             "max_swaps": max_swaps,
         }
 
-    def fake_classical(tickers, mu, cov, holdings, max_swaps):
-        plan = fake_plan(tickers, mu, cov, holdings, max_swaps)
+    def fake_classical(tickers, mu, cov, holdings, max_swaps, risk_aversion):
+        plan = fake_plan(tickers, mu, cov, holdings, max_swaps, risk_aversion)
         plan["algorithm"] = "classical_exact_swap_search"
         plan["swaps"] = [
             {
@@ -258,7 +286,8 @@ def test_advisor_returns_equal_weight_swap_recommendations(monkeypatch) -> None:
         json={
             "dataset_id": "msci_top10",
             "holdings": ["XOM", "AAPL"],
-            "max_swaps": 1,
+            "max_swaps": 3,
+            "risk_aversion": 2.5,
         },
     )
 
@@ -267,5 +296,21 @@ def test_advisor_returns_equal_weight_swap_recommendations(monkeypatch) -> None:
     assert body["qaoa"]["algorithm"] == "qaoa_feasible_swap"
     assert body["classical"]["algorithm"] == "classical_exact_swap_search"
     assert body["qaoa"]["weighting"] == body["classical"]["weighting"] == "equal"
+    assert body["qaoa"]["max_swaps"] == body["classical"]["max_swaps"] == 3
     assert body["qaoa"]["swaps"][0]["sell_ticker"] == "XOM"
     assert body["classical"]["swaps"][0]["buy_ticker"] == "MSFT"
+    assert received_settings == [(3, 2.5), (3, 2.5)]
+
+
+def test_advisor_rejects_out_of_range_parameters() -> None:
+    invalid_swaps = client.post(
+        "/api/advisor",
+        json={"holdings": ["AAPL"], "max_swaps": 4},
+    )
+    invalid_risk_aversion = client.post(
+        "/api/advisor",
+        json={"holdings": ["AAPL"], "risk_aversion": 5.1},
+    )
+
+    assert invalid_swaps.status_code == 422
+    assert invalid_risk_aversion.status_code == 422

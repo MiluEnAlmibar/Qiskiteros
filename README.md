@@ -47,12 +47,15 @@ cd .. && ./run.sh
 `run.sh` checks for `uv`, Node.js 18+, and npm. It validates the frontend
 dependencies and runs `npm ci` from the checked-in lockfile when needed.
 
-The dataset selector switches between the synthetic universe and the historical
-MSCI top-ten and top-25 proxies. QAOA caches cover all three datasets with the
+The web interface uses the historical MSCI World top-25 proxy throughout; the
+dataset selector has been removed. QAOA caches cover all three datasets with the
 default five-stock selection, risk aversion 1.0, equal allocation, and
 exact-cardinality constraint. The top-25 cache uses Qiskit Aer’s bounded-memory
 matrix-product-state simulator; its result is sampled and approximate. The
 top-25 Markowitz result is also cached from the exact five-stock subset search.
+For other positive risk-aversion values, the QAOA endpoint reuses a matching
+settings cache when available; otherwise it calculates the result and stores it
+for subsequent requests.
 To regenerate the caches from `backend/`, run:
 
 ```sh
@@ -67,15 +70,25 @@ objective in its binary cost Hamiltonian.
 
 The existing growth simulator is available at `/chart`; the default `/` route
 opens the new `/advisor` page. The advisor accepts an existing basket and uses
-feasible-subspace QAOA to recommend up to two sequential one-for-one swaps.
+feasible-subspace QAOA to recommend up to three sequential one-for-one swaps.
+The Advisor lets users tune risk aversion (λ, from 0.1 to 5.0) and the maximum
+number of swaps; QAOA and the classical comparison use the same settings.
+After a recommendation, it scrolls to a graph of the original, QAOA, and classical
+baskets across the selected dataset period as equal-weight portfolios normalized
+to 100; the algorithm comparison appears below the graph.
+The results view hides the holding and settings controls; “Try again” clears the
+results and returns to those controls.
+Classical Advisor recommendations are cached by dataset, holdings, risk
+aversion, and swap limit, so repeated requests—including the default settings—
+reuse the exact result.
 Each QAOA round maps one qubit to each stock: a `1` means sell for a held stock
 or buy for an unheld stock. Its initial state is a product of one-excitation W
 states, and its XY mixer preserves one excitation in each group. This guarantees
 exactly one sale and one purchase in every sample without penalty terms. The
-second round runs only after the first improves the equal-weight mean-variance
+next round runs only after the prior move improves the equal-weight mean-variance
 utility. The classical comparison exhaustively evaluates every one-swap option
 at each step and takes the best improving move; it is exact for each local
-decision, but not a global search over pairs of swaps.
+decision, but not a global search over multi-swap sequences.
 
 ## Dataset
 

@@ -150,8 +150,8 @@ def _validate_holdings(
         raise ValueError("holdings must contain at least one ticker")
     if len(set(holdings)) != len(holdings):
         raise ValueError("holdings cannot contain duplicate tickers")
-    if max_swaps not in (1, 2):
-        raise ValueError("max_swaps must be 1 or 2")
+    if max_swaps not in (1, 2, 3):
+        raise ValueError("max_swaps must be 1, 2, or 3")
     unknown = sorted(set(holdings) - set(tickers))
     if unknown:
         raise ValueError(f"holdings are not in the selected dataset: {unknown}")
@@ -380,7 +380,7 @@ def recommend(
     max_swaps: int,
     risk_aversion: float = 1.0,
 ) -> dict[str, Any]:
-    """Greedily apply up to two improving QAOA-selected one-for-one swaps."""
+    """Greedily apply up to three improving QAOA-selected one-for-one swaps."""
     initial_indices = _validate_holdings(tickers, holdings, max_swaps)
     current = initial_indices.copy()
     current_metrics = _portfolio_metrics(current, mu, cov, risk_aversion)

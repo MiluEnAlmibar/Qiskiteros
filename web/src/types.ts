@@ -116,7 +116,7 @@ export interface AdvisorPlan {
   after: PortfolioMetrics
   n_holdings: number
   weighting: 'equal'
-  max_swaps: 1 | 2
+  max_swaps: 1 | 2 | 3
 }
 
 export interface AdvisorResponse {
