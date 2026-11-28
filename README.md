@@ -1,6 +1,8 @@
 # Qiskiteros · Reto 2: QAOA para selección de cartera
 
-Solución del **nivel Beginner** del reto 2 del *BasQ Qiskit Fall Fest 2026*: selección de cartera con restricción de presupuesto resuelta con QAOA y comprobada contra el óptimo exacto por fuerza bruta.
+Soluciones de los niveles **Beginner** e **Intermediate** del reto 2 del *BasQ Qiskit Fall Fest 2026*: selección de cartera con restricción de presupuesto.
+- **Beginner:** QAOA con penalización, comprobado contra el óptimo exacto por fuerza bruta.
+- **Intermediate (ruta QML):** un generador cuántico que solo produce carteras válidas, comparado con *baselines* clásicos y con un modelo generativo clásico.
 
 > Elegir exactamente **K** de **n** activos minimizando  `f(x) = q·xᵀΣx − μᵀx`
 > (riesgo menos rentabilidad), con la restricción `Σxᵢ = K` codificada como penalización `λ(Σxᵢ − K)²`.
@@ -9,11 +11,15 @@ Solución del **nivel Beginner** del reto 2 del *BasQ Qiskit Fall Fest 2026*: se
 
 | Ruta | Contenido |
 |---|---|
-| [`notebooks/beginner_solution.ipynb`](notebooks/beginner_solution.ipynb) | **La solución**: formulación, QAOA con Qiskit, experimentos sobre p y λ, y conclusiones |
+| [`notebooks/beginner_solution.ipynb`](notebooks/beginner_solution.ipynb) | **Beginner**: formulación, QAOA con Qiskit, experimentos sobre p y λ, y conclusiones |
+| [`notebooks/intermediate_solution.ipynb`](notebooks/intermediate_solution.ipynb) | **Intermediate**: generador cuántico (QML), cómo entrenarlo, comparación con métodos clásicos, compilación y ruido |
 | [`challenge_2_tutorial.ipynb`](challenge_2_tutorial.ipynb) | Tutorial original del reto (QAOA para Max-Cut) |
 | [`src/quantum/portfolio_data.py`](src/quantum/portfolio_data.py) | Generador del dataset sintético y verificación por fuerza bruta |
 | [`src/quantum/portfolio_qaoa.py`](src/quantum/portfolio_qaoa.py) | Hamiltoniano, simulador QAOA rápido, métricas, barridos y mixer XY |
-| [`data/portfolio_beginner.json`](data/portfolio_beginner.json) | Las 4 instancias con su solución de referencia |
+| [`src/quantum/portfolio_qml.py`](src/quantum/portfolio_qml.py) | Generador que conserva el peso de Hamming: simulador en el subespacio válido, gradiente adjunto, CVaR, entrenamiento (Adam / SPSA) y circuito de Qiskit |
+| [`src/quantum/portfolio_classical.py`](src/quantum/portfolio_classical.py) | *Baselines* clásicos: exhaustivo, greedy, *simulated annealing* y política Plackett–Luce con REINFORCE |
+| [`data/portfolio_beginner.json`](data/portfolio_beginner.json) | Las 4 instancias del Beginner con su solución de referencia |
+| [`data/portfolio_intermediate.json`](data/portfolio_intermediate.json) | Las 4 instancias del Intermediate (12–20 activos) |
 
 ## Puesta en marcha
 
@@ -21,8 +27,10 @@ Requiere [uv](https://docs.astral.sh/uv/) y Python ≥ 3.13.
 
 ```bash
 uv sync                                        # instala las dependencias
-uv run python -m quantum.portfolio_data        # regenera y verifica el dataset
-uv run python -m quantum.portfolio_qaoa        # comprobaciones contra Qiskit + barrido de ejemplo
+uv run python -m quantum.portfolio_data                # regenera y verifica el dataset Beginner
+uv run python -m quantum.portfolio_data intermediate   # ... y el Intermediate
+uv run python -m quantum.portfolio_qaoa                # comprobaciones QAOA contra Qiskit + barrido de ejemplo
+uv run python -m quantum.portfolio_qml                 # comprobaciones del generador contra Qiskit
 uv run --with jupyter jupyter lab              # abre los notebooks
 ```
 
@@ -61,12 +69,53 @@ Instancia `small` (6 qubits), simulación sin ruido, 4096 muestras. Detalle comp
 | Penalización, λ = 2×, p = 5 | 96 % | 0.63 | 5.1 % |
 | Mixer XY, p = 1 | 100 % | 0.82 | 14.6 % |
 
+## Intermediate: ruta de quantum machine learning
+
+**Instancias.** Hay cuatro, de 12 a 20 activos, generadas con los mismos criterios que las del Beginner, salvo dos cambios:
+- el margen mínimo entre el óptimo y el segundo mejor baja al 1 %;
+- se exige que el greedy **no** encuentre el óptimo, porque si no el problema sería trivial.
+
+`t16` es la instancia muy restringida: hay que elegir 3 de 16, y solo el 0.85 % de los bitstrings es válido.
+
+| Instancia | Qubits | K | Carteras válidas | Ratio del greedy |
+|---|---|---|---|---|
+| m12 | 12 | 6 | 924 | 0.986 |
+| t16 | 16 | 3 | 560 | 0.918 |
+| h16 | 16 | 8 | 12 870 | 0.951 |
+| x20 | 20 | 5 | 15 504 | 0.875 |
+
+**Modelo.** Es una *Born machine* que conserva el peso de Hamming:
+- empieza en una cartera con K activos;
+- aplica capas de `RZ` y puertas de Givens (`XXPlusYYGate`) entre vecinos de una línea;
+- se entrena con el **CVaR recocido** (α de 0.01 a 1) del coste de las carteras que genera, sin ver μ ni Σ.
+
+Todas sus muestras son válidas por construcción. Se simula de forma exacta en el subespacio de C(n, K) estados, con gradiente adjunto, y se comprueba contra Qiskit.
+
+**Resultados.**
+
+| Método | P(óptimo): m12 / t16 / h16 / x20 | Coste |
+|---|---|---|
+| QAOA con penalización, p = 2 (`t16`) | — / 0.15 % (55 % válidas) / — / — | — |
+| QAOA XY + Dicke, p = 3 (`t16`, ideal) | — / 5.7 % / — / — | — |
+| **Generador cuántico, gradiente exacto (ideal)** | **98 % / 99 % / 99 % / 99.7 %** | ~10⁹ shots en hardware |
+| Generador cuántico, SPSA solo con shots | 58 % / 95 % / 0 % / 0 % (mejor de 3) | 2.6·10⁵ shots |
+| Plackett–Luce + REINFORCE (clásico) | 95 % / 95 % / 92 % / 94 % | 7.7·10⁴ muestras |
+| *Simulated annealing* | encuentra el óptimo en 20/20 semillas | 100–760 evaluaciones |
+
+**Conclusiones.**
+- **El modelo tiene capacidad de sobra:** en simulación ideal, concentra casi toda la probabilidad en el óptimo con un 100 % de válidas, muy por encima de QAOA.
+- **El cuello de botella es entrenarlo con shots.** SPSA solo es fiable en el subespacio más pequeño, y el gradiente exacto costaría ~10⁹ shots. El homólogo clásico, cuya verosimilitud sí es tratable, aprende de forma fiable con muchas menos muestras.
+- **A estos tamaños, *simulated annealing* gana a todos.** No hay ni cabe esperar ventaja cuántica.
+- **Su ventaja práctica está en el hardware.** En `FakeTorino` (heavy-hex), el generador completo tiene una profundidad de dos qubits unas 6 veces menor que una sola capa de QAOA con penalización.
+- **Ruido.** Con el ruido de `FakeTorino`, en `m12` solo el 52 % de los shots es válido. Aun así, el 38 % de todos los shots es la cartera óptima, y tras posfiltrar lo es el 72 % de los válidos.
+
 ## Notas técnicas
 
 - **Ratio de aproximación normalizado:** `r = (f_peor − f(x)) / (f_peor − f*)`, que vale 1 en el óptimo y 0 en la peor cartera válida. El cociente `f/f*` del tutorial no sirve porque `f` es negativa.
 - **Simulador rápido:** como el Hamiltoniano es diagonal, QAOA se simula con numpy. `check_against_qiskit` comprueba que da los mismos resultados que `QAOAAnsatz` y Statevector.
 - **Orden de bits:** en las claves de `get_counts()` de Qiskit, el carácter de la derecha es el qubit 0. `sample_metrics` ya lo tiene en cuenta.
 - **Orden de parámetros:** `QAOAAnsatz` usa `[β…, γ…]`. Para convertir, usa `to_ansatz_params`.
+- **Generador del Intermediate:** `HWPGenerator.circuit(theta)` devuelve el circuito de Qiskit, en el que el qubit i es el activo i. `FeasibleSpace.masks[s]` es el índice de Qiskit del estado s del subespacio. `check_against_qiskit` verifica amplitudes y gradientes.
 
 ## Créditos
 

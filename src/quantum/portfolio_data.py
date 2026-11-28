@@ -1,4 +1,4 @@
-"""Synthetic, *reliable* portfolio-selection instances for the Beginner level.
+"""Synthetic, *reliable* portfolio-selection instances (Beginner and Intermediate levels).
 
 Problem (binary, budget-constrained mean-variance):
 
@@ -27,13 +27,13 @@ Each instance also stores, from exhaustive enumeration:
   penalty-strength study.
 
 Usage:
-    uv run python -m quantum.portfolio_data            # writes data/portfolio_beginner.json
-    from quantum.portfolio_data import load_instances   # in the notebook
+    uv run python -m quantum.portfolio_data                 # writes data/portfolio_beginner.json
+    uv run python -m quantum.portfolio_data intermediate    # writes data/portfolio_intermediate.json
+    from quantum.portfolio_data import load_instances        # in the notebook
 """
 
 from __future__ import annotations
 
-import itertools
 import json
 from pathlib import Path
 
@@ -52,6 +52,19 @@ BEGINNER_SPECS = [
 RISK_FACTOR = 0.5
 MIN_REL_GAP = 0.05  # (f_2nd - f_opt) / (f_worst - f_opt) must exceed this
 
+# Intermediate level: larger and/or more tightly constrained. With C(n, K) in the
+# thousands a 5 % gap almost never happens, so the gap requirement is relaxed to 1 %
+# (harder instances: many near-optimal portfolios). The optimum is also required to
+# differ from the greedy solution, otherwise the obvious heuristic already solves it.
+INTERMEDIATE_PATH = DEFAULT_PATH.with_name("portfolio_intermediate.json")
+INTERMEDIATE_SPECS = [
+    ("m12", 12, 6, 55),   #   924 feasible
+    ("t16", 16, 3, 66),   #   560 feasible out of 65 536: tight constraint
+    ("h16", 16, 8, 77),   # 12 870 feasible
+    ("x20", 20, 5, 88),   # 15 504 feasible out of ~10^6
+]
+INTERMEDIATE_MIN_REL_GAP = 0.01
+
 
 # --------------------------------------------------------------------------- #
 # Objective helpers (use these in your code so everyone evaluates the same f)
@@ -64,6 +77,20 @@ def objective(x, mu, sigma, q):
 def penalized_objective(x, mu, sigma, q, K, lam):
     x = np.asarray(x, dtype=float)
     return objective(x, mu, sigma, q) + lam * (x.sum() - K) ** 2
+
+
+def greedy_selection(mu, sigma, q, K):
+    """Add, K times, the asset that lowers f the most (the obvious classical heuristic)."""
+    x = np.zeros(len(mu))
+    for _ in range(K):
+        free = np.flatnonzero(x == 0)
+        vals = []
+        for i in free:
+            x[i] = 1
+            vals.append(objective(x, mu, sigma, q))
+            x[i] = 0
+        x[free[int(np.argmin(vals))]] = 1
+    return [int(i) for i in np.flatnonzero(x)]
 
 
 def approximation_ratio(value, inst):
@@ -94,7 +121,9 @@ def _random_data(n, rng):
 
 def _enumerate(mu, sigma, q, K):
     n = len(mu)
-    all_x = np.array(list(itertools.product([0, 1], repeat=n)), dtype=float)
+    # Same order as itertools.product([0, 1], repeat=n), vectorised for n ~ 20.
+    k = np.arange(2**n)
+    all_x = ((k[:, None] >> np.arange(n - 1, -1, -1)) & 1).astype(float)
     f = q * np.einsum("bi,ij,bj->b", all_x, sigma, all_x) - all_x @ mu
     viol = all_x.sum(axis=1) - K
     return all_x, f, viol
@@ -139,7 +168,8 @@ def _ground_truth(mu, sigma, q, K):
     }
 
 
-def generate_instance(name, n, K, seed, q=RISK_FACTOR, max_tries=500):
+def generate_instance(name, n, K, seed, q=RISK_FACTOR, max_tries=500, min_rel_gap=MIN_REL_GAP,
+                      require_greedy_miss=False):
     rng = np.random.default_rng(seed)
     for attempt in range(max_tries):
         mu, sigma = _random_data(n, rng)
@@ -147,10 +177,14 @@ def generate_instance(name, n, K, seed, q=RISK_FACTOR, max_tries=500):
             continue
         gt = _ground_truth(mu, sigma, q, K)
         opt = gt["optimal"]["selected"]
-        if gt["relative_gap"] < MIN_REL_GAP:
+        if gt["relative_gap"] < min_rel_gap:
             continue
         if opt == gt["baselines"]["top_k_by_return"] or opt == gt["baselines"]["min_risk_k_subset"]:
             continue
+        if require_greedy_miss:
+            gt["baselines"]["greedy"] = greedy_selection(mu, sigma, q, K)
+            if gt["baselines"]["greedy"] == opt:
+                continue
         return {
             "name": name,
             "n_assets": n,
@@ -166,12 +200,13 @@ def generate_instance(name, n, K, seed, q=RISK_FACTOR, max_tries=500):
     raise RuntimeError(f"Could not generate a valid instance for {name}")
 
 
-def generate_all(specs=BEGINNER_SPECS):
+def generate_all(specs=BEGINNER_SPECS, min_rel_gap=MIN_REL_GAP, require_greedy_miss=False):
     return {
         "description": "Synthetic budget-constrained portfolio selection. "
                        "min q*x^T Sigma x - mu^T x  s.t. sum(x)=K. "
                        "Bitstrings: character i = asset i (NOT Qiskit little-endian).",
-        "instances": [generate_instance(*s) for s in specs],
+        "instances": [generate_instance(*s, min_rel_gap=min_rel_gap,
+                                       require_greedy_miss=require_greedy_miss) for s in specs],
     }
 
 
@@ -211,8 +246,9 @@ def verify(inst):
         assert not np.array_equal(all_x[np.argmin(f + 0.99 * lam * viol ** 2)], x)
 
 
-def main(path=DEFAULT_PATH):
-    data = generate_all()
+def main(path=DEFAULT_PATH, specs=BEGINNER_SPECS, min_rel_gap=MIN_REL_GAP,
+         require_greedy_miss=False):
+    data = generate_all(specs, min_rel_gap, require_greedy_miss)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2))
@@ -226,4 +262,9 @@ def main(path=DEFAULT_PATH):
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if sys.argv[1:] == ["intermediate"]:
+        main(INTERMEDIATE_PATH, INTERMEDIATE_SPECS, INTERMEDIATE_MIN_REL_GAP, require_greedy_miss=True)
+    else:
+        main()
