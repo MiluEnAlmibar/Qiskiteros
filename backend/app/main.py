@@ -1,0 +1,101 @@
+"""FastAPI entry point for the quantum portfolio backend."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+from app import __version__, markowitz, universe
+from app.schemas import (
+    HealthResponse,
+    MarkowitzRequest,
+    OptimizeResponse,
+    StockInfo,
+    UniverseResponse,
+)
+
+app = FastAPI(
+    title="Quantum Portfolio Backend",
+    description="Optimization API for the stock-picking game. Markowitz now, QAOA later.",
+    version=__version__,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/api/health", response_model=HealthResponse)
+def health() -> HealthResponse:
+    return HealthResponse(status="ok", version=__version__)
+
+
+@app.get("/api/universe", response_model=UniverseResponse)
+def get_universe() -> UniverseResponse:
+    tickers, mu, cov = universe.get_arrays()
+    stocks = universe.get_stocks()
+    return UniverseResponse(
+        tickers=tickers,
+        expected_returns=[float(x) for x in mu],
+        risks=[float(cov[i, i] ** 0.5) for i in range(len(tickers))],
+        covariance_matrix=[[float(v) for v in row] for row in cov],
+        stocks=[
+            StockInfo(
+                ticker=s["ticker"],
+                company=s["company"],
+                sector=s["sector"],
+                expected_return=s["expected_return"],
+                risk=s["risk"],
+            )
+            for s in stocks
+        ],
+    )
+
+
+@app.post("/api/optimize/markowitz", response_model=OptimizeResponse)
+def optimize_markowitz(request: MarkowitzRequest) -> OptimizeResponse:
+    tickers, mu, cov = universe.get_arrays()
+    try:
+        result: dict[str, Any] = markowitz.optimize(
+            mu,
+            cov,
+            k=request.n_select,
+            risk_aversion=request.risk_aversion,
+            weighting=request.weighting,
+            selection=request.selection,
+        )
+    except markowitz.OptimizationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    selected = [tickers[i] for i in result["indices"]]
+    weights = {
+        ticker: round(float(w), 6)
+        for ticker, w in zip(selected, result["weights"], strict=True)
+    }
+    return OptimizeResponse(
+        algorithm="markowitz",
+        tickers=selected,
+        weights=weights,
+        expected_return=round(result["expected_return"], 6),
+        risk=round(result["risk"], 6),
+        sharpe=round(result["sharpe"], 6),
+        utility=round(result["utility"], 6),
+        n_select=request.n_select,
+        selection=request.selection,
+        weighting=request.weighting,
+        risk_aversion=request.risk_aversion,
+    )
+
+
+@app.post("/api/optimize/qaoa", response_model=OptimizeResponse)
+def optimize_qaoa(request: MarkowitzRequest) -> OptimizeResponse:
+    raise HTTPException(
+        status_code=501,
+        detail="QAOA optimizer is not implemented yet — coming in a later iteration.",
+    )

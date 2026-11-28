@@ -1,0 +1,76 @@
+export interface StockMeta {
+  ticker: string
+  company: string
+  sector: string
+  expected_return: number
+  risk: number
+}
+
+export interface CorrelationSummary {
+  avg: number
+  min_ticker: string
+  min_corr: number
+  max_ticker: string
+  max_corr: number
+}
+
+export interface Portfolio {
+  id: string
+  name: string
+  description: string
+  color: string
+  tickers: string[]
+  n_assets: number
+  values: number[]
+  weights?: Record<string, number>
+  sharpe?: number
+}
+
+export interface SimulationSummary {
+  final_value: number
+  total_return_pct: number
+  best_stock: string
+  worst_stock: string
+}
+
+export interface Simulation {
+  metadata: {
+    title: string
+    years: number
+    steps_per_year: number
+    n_steps: number
+    seed: number
+    model: string
+    base_value: number
+    weighting: string
+    selection_note: string
+  }
+  timeline: string[]
+  tickers: string[]
+  stock_prices: Record<string, number[]>
+  stock_series: Record<string, number[]>
+  stocks: StockMeta[]
+  correlation_matrix: number[][]
+  correlation_summary: Record<string, CorrelationSummary>
+  portfolios: Portfolio[]
+  summary: Record<string, SimulationSummary>
+}
+
+export interface Point {
+  label: string
+  [portfolioId: string]: string | number
+}
+
+export interface OptimizeResponse {
+  algorithm: string
+  tickers: string[]
+  weights: Record<string, number>
+  expected_return: number
+  risk: number
+  sharpe: number
+  utility: number
+  n_select: number
+  selection: string
+  weighting: string
+  risk_aversion: number
+}

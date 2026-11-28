@@ -1,0 +1,58 @@
+:root {
+  --bg: #0a0e1a;
+  --bg-soft: #0f1526;
+  --panel: #121a2e;
+  --panel-2: #162038;
+  --border: #243049;
+  --border-soft: #1b2438;
+  --text: #e8eef8;
+  --muted: #8b9bb4;
+  --faint: #5b6b85;
+  --accent: #7c6cf0;
+  --accent-soft: rgba(124, 108, 240, 0.16);
+  --good: #34d399;
+  --bad: #f87171;
+  --qaoa: #8b7cf7;
+  --classical: #2dd4bf;
+  --user: #fbbf24;
+  --market: #94a3b8;
+  --radius: 14px;
+  --shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(124, 108, 240, 0.18), transparent 55%),
+    radial-gradient(900px 500px at 100% 0%, rgba(45, 212, 191, 0.08), transparent 50%),
+    var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+code,
+.mono {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
