@@ -13,6 +13,9 @@ dependencies = [
     "qiskit-ibm-runtime>=0.52.1",
     "rustworkx>=0.18.1",
     "classiq>=1.37.0",
+    "yfinance>=1.8.0",
+    "plotly>=5.24.1",
+    "nbformat>=5.11.1",
 ]
 
 [project.scripts]

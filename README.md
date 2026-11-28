@@ -14,6 +14,12 @@ Solución del **nivel Beginner** del reto 2 del *BasQ Qiskit Fall Fest 2026*: se
 | [`src/quantum/portfolio_data.py`](src/quantum/portfolio_data.py) | Generador del dataset sintético y verificación por fuerza bruta |
 | [`src/quantum/portfolio_qaoa.py`](src/quantum/portfolio_qaoa.py) | Hamiltoniano, simulador QAOA rápido, métricas, barridos y mixer XY |
 | [`data/portfolio_beginner.json`](data/portfolio_beginner.json) | Las 4 instancias con su solución de referencia |
+| [`src/quantum/portfolio_data_realistic.py`](src/quantum/portfolio_data_realistic.py) | Generador del dataset "realista" (menos ideal), con splits train/val/test |
+| [`data/portfolio_realistic_beginner.json`](data/portfolio_realistic_beginner.json) | 30 instancias de 6–10 activos para entrenar |
+| [`data/portfolio_realistic_intermediate.json`](data/portfolio_realistic_intermediate.json) | 30 instancias de 12–16 activos, con restricción sectorial adicional |
+| [`src/quantum/portfolio_data_yfinance.py`](src/quantum/portfolio_data_yfinance.py) | Igual, pero con precios **reales** de Yahoo Finance (yfinance) |
+| [`data/portfolio_yfinance_*.json`](data/) | 30 + 30 instancias reales (mismos tamaños y splits) |
+| [`data/raw/yfinance_monthly_close.csv`](data/raw/yfinance_monthly_close.csv) | Precios mensuales en caché (2012–2026, 41 activos + SPY) |
 
 ## Puesta en marcha
 
@@ -97,6 +103,45 @@ Es un **proxy**, no una lista oficial de componentes del MSCI World: se excluyer
 [`data/msci_world_top10_proxy_2012_2017.csv`](data/msci_world_top10_proxy_2012_2017.csv) is the ten highest-ranked stocks from that proxy, in the same 68-month period. The optimizer uses annualized statistics computed from those monthly local-currency returns; it optimizes and displays the same period, so results are in-sample rather than an out-of-sample backtest. The web UI also contains the derived optimizer inputs and price series for this smaller dataset.
 
 [`data/msci_world_top25_proxy_2012_2017.csv`](data/msci_world_top25_proxy_2012_2017.csv) contains the first 25 available companies by source rank from the same proxy, with the same period and methodology. The web picker displays company favicons where available and falls back to ticker initials if a logo cannot be loaded.
+
+### Dataset realista (para entrenar)
+
+El dataset anterior es útil para validar, pero es demasiado limpio. Para los pasos siguientes (transferir parámetros, inicializaciones aprendidas, modelos QML) hay un segundo dataset, menos ideal, generado con `uv run python -m quantum.portfolio_data_realistic`. Cada instancia tiene el **mismo esquema**, así que todo `portfolio_qaoa` funciona igual.
+
+```python
+from quantum.portfolio_data_realistic import load_split, as_sector_instance
+train = load_split("beginner", "train")        # {nombre: instancia}; también "val", "test" o None
+```
+
+Qué lo hace menos ideal:
+
+- μ y Σ se **estiman** a partir de 36–72 meses de rentabilidades simuladas: modelo de mercado + sectores, colas gruesas (t de Student) y meses de crisis. Por eso llevan ruido de estimación y están en escala mensual (μ ~ 10⁻², Σ ~ 10⁻³).
+- Rarezas aleatorias, registradas en `quirks`: activos **gemelos** (Σ casi singular, número de condición de hasta ~2500), **coberturas** con beta negativa y activos **lotería** de volatilidad muy alta.
+- **Sin filtro de gap:** hay casi-empates (gap relativo de hasta 10⁻⁴) y hasta 27 carteras con r ≥ 0.95.
+- K, q, número de sectores y longitud del histórico varían entre instancias. 30 instancias por nivel, con split 6/2/2 por tamaño (train/val/test).
+
+Campos nuevos: `returns_in_sample` / `returns_out_of_sample` (para evaluar fuera de muestra), `relaxation` (relajación continua, para warm-start), `classical_baselines` (top-K, mínimo riesgo, greedy, greedy + búsqueda local 1-swap, relajación redondeada) y `difficulty`. En el nivel intermedio, `sector_constrained` añade un límite de activos por sector que **siempre cambia el óptimo**, con su propia solución exacta. `as_sector_instance(inst)` sirve para puntuar contra esa solución.
+
+> Ojo: greedy + búsqueda local encuentra el óptimo en 59 de las 60 instancias. A estos tamaños, el baseline clásico es muy fuerte.
+
+### Dataset con datos reales (yfinance)
+
+Mismo proceso, mismo esquema y mismas comprobaciones, pero con rentabilidades mensuales reales de 41 activos de 8 sectores (acciones de gran capitalización, más GLD, SLV y TLT):
+
+```bash
+uv run python -m quantum.portfolio_data_yfinance --download   # descarga precios y genera
+uv run python -m quantum.portfolio_data_yfinance              # regenera desde el CSV, sin red
+```
+
+```python
+from quantum.portfolio_data_yfinance import load_split
+test = load_split("intermediate", "test")
+```
+
+- Los precios se descargan **una vez** y se guardan en `data/raw/yfinance_monthly_close.csv`. Yahoo revisa sus datos, así que la referencia es el CSV.
+- **El split es temporal:** el test evalúa fuera de muestra en los últimos 24 meses (2024-11 → 2026-10), la validación en los 24 anteriores, y las ventanas de train terminan antes.
+- Las rarezas ahora son reales y se detectan automáticamente (`quirks`): GOOG/GOOGL y V/MA casi idénticos (número de condición de hasta ~3800), GLD/TLT como coberturas, TSLA/NVDA como activos lotería, y ventanas con la caída de 2020 o la de 2022.
+- **Sesgo de supervivencia:** el universo son grandes empresas de hoy, elegidas a posteriori. Conviene mencionarlo en la memoria.
 
 ## Resultados
 
