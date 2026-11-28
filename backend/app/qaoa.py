@@ -1,4 +1,4 @@
-"""Qiskit QAOA simulators and precomputed demo results."""
+"""Qiskit QAOA optimization and cached demo results."""
 
 from __future__ import annotations
 
@@ -133,11 +133,12 @@ def _cost_operator(
 def precompute_default(
     cache_path: Path | None = None,
     dataset_id: str = "synthetic",
+    settings_override: QAOASettings | None = None,
 ) -> dict[str, Any]:
-    """Run Qiskit QAOA once and write a supported dataset's demo result."""
+    """Run Qiskit QAOA once and write a dataset/settings result."""
     tickers, mu, cov = get_arrays(dataset_id)
     output_path = cache_path or CACHE_PATHS[dataset_id]
-    settings = SETTINGS_BY_DATASET[dataset_id]
+    settings = settings_override or SETTINGS_BY_DATASET[dataset_id]
     n = len(tickers)
     k = settings["n_select"]
     risk_aversion = settings["risk_aversion"]
@@ -370,13 +371,22 @@ def precompute_default(
     return cache
 
 
-def load_default_cache(dataset_id: str = "synthetic") -> dict[str, Any]:
-    """Return a cached result only if it matches the selected stock universe."""
-    cache_path = CACHE_PATHS[dataset_id]
+def _cache_path_for_settings(
+    dataset_id: str, settings: QAOASettings
+) -> Path:
+    if settings == SETTINGS_BY_DATASET[dataset_id]:
+        return CACHE_PATHS[dataset_id]
+    encoded = json.dumps(settings, sort_keys=True, separators=(",", ":")).encode()
+    fingerprint = hashlib.sha256(encoded).hexdigest()[:20]
+    return DATA_DIR / "qaoa_cache" / f"{dataset_id}_{fingerprint}.json"
+
+
+def _load_cache(
+    dataset_id: str, settings: QAOASettings, cache_path: Path
+) -> dict[str, Any]:
     if not cache_path.is_file():
         raise CacheUnavailableError(
-            f"QAOA cache for {dataset_id!r} is missing; "
-            "run `uv run python -m app.qaoa` in backend."
+            f"QAOA cache at {str(cache_path)!r} is missing."
         )
     try:
         cache = json.loads(cache_path.read_text())
@@ -384,9 +394,12 @@ def load_default_cache(dataset_id: str = "synthetic") -> dict[str, Any]:
         raise CacheUnavailableError(
             f"Unable to read QAOA cache for {dataset_id!r}: {exc}"
         ) from exc
+    if not isinstance(cache, dict):
+        raise CacheUnavailableError(
+            f"QAOA cache for {dataset_id!r} has an invalid format."
+        )
 
     tickers, mu, cov = get_arrays(dataset_id)
-    settings = SETTINGS_BY_DATASET[dataset_id]
     cache_dataset_id = cache.get("dataset_id", "synthetic")
     if (
         cache_dataset_id != dataset_id
@@ -395,9 +408,43 @@ def load_default_cache(dataset_id: str = "synthetic") -> dict[str, Any]:
     ):
         raise CacheUnavailableError(
             f"QAOA cache does not match dataset {dataset_id!r}; "
-            "regenerate it with `uv run python -m app.qaoa` in backend."
+            "it will be recalculated."
         )
-    return cache["result"]
+    result = cache.get("result")
+    if not isinstance(result, dict):
+        raise CacheUnavailableError(
+            f"QAOA cache for {dataset_id!r} does not contain a result."
+        )
+    return result
+
+
+def load_default_cache(dataset_id: str = "synthetic") -> dict[str, Any]:
+    """Return a cached result only if it matches the selected stock universe."""
+    return _load_cache(
+        dataset_id,
+        SETTINGS_BY_DATASET[dataset_id],
+        CACHE_PATHS[dataset_id],
+    )
+
+
+def get_cached_or_compute(
+    dataset_id: str, risk_aversion: float
+) -> dict[str, Any]:
+    """Reuse a matching QAOA result or compute and cache the requested settings."""
+    settings: QAOASettings = {
+        **SETTINGS_BY_DATASET[dataset_id],
+        "risk_aversion": risk_aversion,
+    }
+    cache_path = _cache_path_for_settings(dataset_id, settings)
+    try:
+        return _load_cache(dataset_id, settings, cache_path)
+    except CacheUnavailableError:
+        cache = precompute_default(
+            cache_path=cache_path,
+            dataset_id=dataset_id,
+            settings_override=settings,
+        )
+        return cache["result"]
 
 
 if __name__ == "__main__":

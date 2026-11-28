@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import simulation from './data/simulation.json'
-import msciTop10Simulation from './data/simulation_msci_top10.json'
-import msciTop25Simulation from './data/simulation_msci_top25.json'
+import { simulationDatasets as datasets } from './data/simulations'
 import type {
-  DatasetId,
   OptimizeResponse,
   Portfolio,
   QAOAResponse,
@@ -12,18 +9,13 @@ import type {
 import { optimizeMarkowitz, optimizeQaoa } from './api'
 import { usePlayback } from './usePlayback'
 import { StockPicker } from './components/StockPicker'
-import { DatasetSelector } from './components/DatasetSelector'
 import { PortfolioChart } from './components/PortfolioChart'
 import { Controls } from './components/Controls'
 import { PortfolioCards } from './components/PortfolioCards'
 import { AdvisorPage } from './components/AdvisorPage'
 import './App.css'
 
-const datasets: Record<DatasetId, Simulation> = {
-  synthetic: simulation as unknown as Simulation,
-  msci_top10: msciTop10Simulation as unknown as Simulation,
-  msci_top25: msciTop25Simulation as unknown as Simulation,
-}
+const DATASET_ID = 'msci_top25'
 
 function weightedValues(
   data: Simulation,
@@ -73,12 +65,11 @@ function summarize(data: Simulation, portfolios: Portfolio[]) {
 
 function ChartPage() {
   const [view, setView] = useState<'select' | 'sim'>('select')
-  const [datasetId, setDatasetId] = useState<DatasetId>('synthetic')
   const [userPicks, setUserPicks] = useState<string[]>([])
   const [markowitz, setMarkowitz] = useState<OptimizeResponse | null>(null)
   const [qaoa, setQaoa] = useState<QAOAResponse | null>(null)
   const [qaoaError, setQaoaError] = useState<string | null>(null)
-  const data = datasets[datasetId]
+  const data = datasets[DATASET_ID]
 
   useEffect(() => {
     if (view !== 'sim') return
@@ -86,10 +77,10 @@ function ChartPage() {
     setQaoa(null)
     setQaoaError(null)
     setMarkowitz(null)
-    optimizeMarkowitz(datasetId).then((result) => {
+    optimizeMarkowitz(DATASET_ID).then((result) => {
       if (!cancelled) setMarkowitz(result)
     })
-    optimizeQaoa(datasetId).then((result) => {
+    optimizeQaoa(DATASET_ID).then((result) => {
       if (!cancelled) setQaoa(result)
     }).catch((error: unknown) => {
       if (!cancelled) {
@@ -99,7 +90,7 @@ function ChartPage() {
     return () => {
       cancelled = true
     }
-  }, [view, datasetId])
+  }, [view])
 
   const portfolios = useMemo<Portfolio[]>(() => {
     return data.portfolios.map((p) => {
@@ -155,25 +146,8 @@ function ChartPage() {
 
   const maxStep = data.timeline.length - 1
   const { step, playing, speed, setSpeed, toggle, reset, seek } = usePlayback(maxStep)
-  const isHistorical = datasetId !== 'synthetic'
-  const periodLabel = isHistorical
-    ? `${data.metadata.start_month ?? data.timeline[0]} – ${data.metadata.end_month ?? data.timeline[maxStep]}`
-    : `${data.metadata.years} years`
-
-  const handleDatasetChange = (nextDatasetId: DatasetId) => {
-    if (nextDatasetId === datasetId) return
-    const nextData = datasets[nextDatasetId]
-    setDatasetId(nextDatasetId)
-    setUserPicks((current) => {
-      const retained = current.filter((ticker) => nextData.tickers.includes(ticker))
-      if (retained.length > 0 || view === 'select') return retained
-      return nextData.tickers.slice(0, 5)
-    })
-    setMarkowitz(null)
-    setQaoa(null)
-    setQaoaError(null)
-    reset()
-  }
+  const periodLabel =
+    `${data.metadata.start_month ?? data.timeline[0]} – ${data.metadata.end_month ?? data.timeline[maxStep]}`
 
   const yDomain = useMemo<[number, number]>(() => {
     const all = portfolios.flatMap((p) => p.values)
@@ -191,8 +165,6 @@ function ChartPage() {
           correlationMatrix={data.correlation_matrix}
           tickers={data.tickers}
           selected={userPicks}
-          datasetId={datasetId}
-          onDatasetChange={handleDatasetChange}
           onChange={setUserPicks}
           onStart={() => {
             reset()
@@ -200,23 +172,15 @@ function ChartPage() {
           }}
         />
         <footer className="footer muted">
-          {isHistorical
-            ? 'Historical adjusted-close proxy in local listing currencies; not investment advice.'
-            : `Simulated data only — not investment advice. Price paths use ${data.metadata.model}.`}
+          'Historical adjusted-close proxy in local listing currencies; not investment advice.'
         </footer>
       </div>
     )
   }
 
   const currentLabel = data.timeline[Math.min(Math.floor(step), maxStep)]
-  const classicalLabel = markowitz
-    ? datasetId === 'msci_top25'
-      ? 'Markowitz (precomputed)'
-      : 'Markowitz (live)'
-    : 'Mean-Variance'
-  const qaoaSimulator = datasetId === 'msci_top25'
-    ? 'Qiskit Aer matrix-product-state simulator'
-    : "Qiskit's statevector simulator"
+  const classicalLabel = markowitz ? 'Markowitz (precomputed)' : 'Mean-Variance'
+  const qaoaSimulator = 'Qiskit Aer matrix-product-state simulator'
 
   return (
     <div className="app">
@@ -225,7 +189,7 @@ function ChartPage() {
         <h1>Portfolio growth simulator</h1>
         <p className="hero-sub">
           Your {userPicks.length}-stock basket against {classicalLabel}, QAOA, and the
-          total market over {isHistorical ? periodLabel : `${periodLabel} of correlated simulation`}.
+          total market over {periodLabel}.
           The QAOA basket is precomputed using the {qaoaSimulator}.
         </p>
         <div className="hero-stats">
@@ -258,7 +222,6 @@ function ChartPage() {
             </span>
           </div>
         </div>
-        <DatasetSelector value={datasetId} onChange={handleDatasetChange} />
         <div className="hero-actions">
           <button type="button" className="btn" onClick={() => setView('select')}>
             ← Change picks
@@ -308,9 +271,8 @@ function ChartPage() {
       </main>
 
       <footer className="footer muted">
-        {isHistorical
-          ? 'Historical proxy data — not investment advice. Optimizer estimates use the same period shown (in-sample); prices remain in local listing currencies.'
-          : `Simulated data only — not investment advice. Price paths use ${data.metadata.model}.`}{' '}
+        Historical proxy data — not investment advice. Optimizer estimates use the same
+        period shown (in-sample); prices remain in local listing currencies.{' '}
         {data.metadata.weighting}
       </footer>
     </div>

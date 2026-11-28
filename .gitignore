@@ -13,6 +13,8 @@ wheels/
 # Node / frontend
 node_modules/
 *.tsbuildinfo
+backend/data/qaoa_cache/
+backend/data/advisor_classical_cache/
 
 # Browser automation artifacts
 .playwright-cli/

@@ -22,7 +22,8 @@ export async function getUniverse(datasetId: DatasetId): Promise<UniverseRespons
 export async function getAdvisorRecommendation(
   datasetId: DatasetId,
   holdings: string[],
-  maxSwaps: 1 | 2,
+  maxSwaps: 1 | 2 | 3,
+  riskAversion: number,
 ): Promise<AdvisorResponse> {
   const response = await fetch('/api/advisor', {
     method: 'POST',
@@ -31,6 +32,7 @@ export async function getAdvisorRecommendation(
       dataset_id: datasetId,
       holdings,
       max_swaps: maxSwaps,
+      risk_aversion: riskAversion,
     }),
   })
   if (!response.ok) {

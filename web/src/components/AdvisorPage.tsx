@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { simulationDatasets } from '../data/simulations'
 import { getAdvisorRecommendation, getUniverse } from '../api'
 import type {
   AdvisorPlan,
   AdvisorResponse,
   CorrelationSummary,
-  DatasetId,
+  Portfolio,
   StockMeta,
   UniverseResponse,
 } from '../types'
-import { DatasetSelector } from './DatasetSelector'
+import { PortfolioChart } from './PortfolioChart'
 import { StockCard } from './StockCard'
+
+const ADVISOR_DATASET = 'msci_top25'
 
 function correlation(
   universe: UniverseResponse,
@@ -51,6 +54,130 @@ function makeCorrelationSummary(
 
 function formatPercent(value: number): string {
   return `${(value * 100).toFixed(1)}%`
+}
+
+type ParameterLevel = 'low' | 'medium' | 'high'
+
+const formatRiskAversion = (value: number) => value.toFixed(1)
+const formatSwapCount = (value: number) => String(value)
+
+function matchesStep(value: number, min: number, step: number): boolean {
+  const stepsFromMin = (value - min) / step
+  return Math.abs(stepsFromMin - Math.round(stepsFromMin)) < 1e-8
+}
+
+function AdvisorParameterControl({
+  id,
+  label,
+  value,
+  min,
+  max,
+  step,
+  level,
+  help,
+  reverseScaleColor = false,
+  formatValue = (number) => String(number),
+  onChange,
+}: {
+  id: string
+  label: string
+  value: number
+  min: number
+  max: number
+  step: number
+  level: ParameterLevel
+  help: string
+  reverseScaleColor?: boolean
+  formatValue?: (value: number) => string
+  onChange: (value: number) => void
+}) {
+  const [textValue, setTextValue] = useState(formatValue(value))
+
+  useEffect(() => {
+    setTextValue(formatValue(value))
+  }, [formatValue, value])
+
+  const commitTextValue = () => {
+    const parsed = Number(textValue)
+    if (
+      textValue.trim() === ''
+      || !Number.isFinite(parsed)
+      || parsed < min
+      || parsed > max
+      || !matchesStep(parsed, min, step)
+    ) {
+      setTextValue(formatValue(value))
+      return
+    }
+    onChange(parsed)
+    setTextValue(formatValue(parsed))
+  }
+
+  return (
+    <div
+      className={`advisor-parameter level-${level}${reverseScaleColor ? ' advisor-parameter-reversed' : ''}`}
+    >
+      <div className="advisor-parameter-head">
+        <label htmlFor={`${id}-slider`}>{label}</label>
+        <span className={`advisor-level advisor-level-${level}`}>
+          {level[0].toUpperCase() + level.slice(1)}
+        </span>
+        <span className="advisor-help">
+          <button
+            type="button"
+            className="advisor-help-button"
+            aria-label={`About ${label.toLowerCase()}`}
+            aria-describedby={`${id}-tooltip`}
+          >
+            ?
+          </button>
+          <span id={`${id}-tooltip`} className="advisor-tooltip" role="tooltip">
+            {help}
+          </span>
+        </span>
+      </div>
+      <div className="advisor-parameter-inputs">
+        <input
+          id={`${id}-slider`}
+          className="advisor-range"
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(event) => onChange(Number(event.target.value))}
+        />
+        <input
+          className="advisor-number-input mono"
+          type="number"
+          min={min}
+          max={max}
+          step={step}
+          value={textValue}
+          aria-label={`${label} exact value`}
+          onChange={(event) => {
+            const next = event.target.value
+            setTextValue(next)
+            const parsed = Number(next)
+            if (
+              next.trim() !== ''
+              && Number.isFinite(parsed)
+              && parsed >= min
+              && parsed <= max
+              && matchesStep(parsed, min, step)
+            ) {
+              onChange(parsed)
+            }
+          }}
+          onBlur={commitTextValue}
+        />
+      </div>
+      <div className="advisor-parameter-scale muted">
+        <span>{formatValue(min)}</span>
+        <span>{formatValue(max)}</span>
+      </div>
+    </div>
+  )
 }
 
 function Metric({
@@ -166,14 +293,15 @@ function PlanCard({
 }
 
 export function AdvisorPage() {
-  const [datasetId, setDatasetId] = useState<DatasetId>('msci_top25')
   const [universe, setUniverse] = useState<UniverseResponse | null>(null)
   const [holdings, setHoldings] = useState<string[]>([])
-  const [maxSwaps, setMaxSwaps] = useState<1 | 2>(2)
+  const [maxSwaps, setMaxSwaps] = useState<1 | 2 | 3>(2)
+  const [riskAversion, setRiskAversion] = useState(1.0)
   const [recommendation, setRecommendation] = useState<AdvisorResponse | null>(null)
   const [loadingUniverse, setLoadingUniverse] = useState(true)
   const [calculating, setCalculating] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const historyPanelRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -181,7 +309,7 @@ export function AdvisorPage() {
     setRecommendation(null)
     setError(null)
     setLoadingUniverse(true)
-    getUniverse(datasetId)
+    getUniverse(ADVISOR_DATASET)
       .then((result) => {
         if (cancelled) return
         setUniverse(result)
@@ -198,13 +326,61 @@ export function AdvisorPage() {
     return () => {
       cancelled = true
     }
-  }, [datasetId])
+  }, [])
+
+  useEffect(() => {
+    if (recommendation) {
+      historyPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [recommendation])
 
   const selected = useMemo(() => new Set(holdings), [holdings])
   const correlationSummary = useMemo(
     () => universe ? makeCorrelationSummary(universe) : {},
     [universe],
   )
+  const historyPortfolios = useMemo<Portfolio[]>(() => {
+    if (!recommendation) return []
+    const data = simulationDatasets[ADVISOR_DATASET]
+    const definitions = [
+      {
+        id: 'original',
+        name: 'Original portfolio',
+        color: '#fbbf24',
+        tickers: recommendation.qaoa.current_tickers,
+      },
+      {
+        id: 'qaoa',
+        name: 'QAOA recommendation',
+        color: '#8b7cf7',
+        tickers: recommendation.qaoa.recommended_tickers,
+      },
+      {
+        id: 'classical',
+        name: 'Classical recommendation',
+        color: '#2dd4bf',
+        tickers: recommendation.classical.recommended_tickers,
+      },
+    ]
+
+    return definitions.map((portfolio) => ({
+      ...portfolio,
+      description: portfolio.name,
+      n_assets: portfolio.tickers.length,
+      values: data.timeline.map((_, month) =>
+        portfolio.tickers.reduce(
+          (sum, ticker) => sum + data.stock_series[ticker][month],
+          0,
+        ) / portfolio.tickers.length,
+      ),
+    }))
+  }, [recommendation])
+  const historyDomain = useMemo<[number, number]>(() => {
+    const values = historyPortfolios.flatMap((portfolio) => portfolio.values)
+    const min = Math.min(...values, 100)
+    const max = Math.max(...values, 100)
+    return [Math.floor(min / 25) * 25, Math.ceil(max / 25) * 25]
+  }, [historyPortfolios])
 
   const basketCorrelation = (ticker: string): number | null => {
     if (!universe) return null
@@ -236,7 +412,12 @@ export function AdvisorPage() {
     setError(null)
     setRecommendation(null)
     try {
-      const result = await getAdvisorRecommendation(datasetId, holdings, maxSwaps)
+      const result = await getAdvisorRecommendation(
+        ADVISOR_DATASET,
+        holdings,
+        maxSwaps,
+        riskAversion,
+      )
       setRecommendation(result)
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : 'QAOA recommendation failed')
@@ -245,12 +426,10 @@ export function AdvisorPage() {
     }
   }
 
-  const changeDataset = (next: DatasetId) => {
-    if (next === datasetId) return
-    setDatasetId(next)
-    setHoldings([])
+  const tryAgain = () => {
     setRecommendation(null)
     setError(null)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const noBuyCandidates = !!universe && holdings.length === universe.tickers.length
@@ -261,108 +440,181 @@ export function AdvisorPage() {
         <div className="hero-kicker mono">Qiskit QAOA · Portfolio Advisor</div>
         <h1>Improve the portfolio you already own</h1>
         <p className="hero-sub">
-          Select your current holdings. QAOA searches for up to two one-for-one swaps
-          that improve the equal-weight mean-variance score.
+          Select your current holdings. QAOA searches for up to three one-for-one swaps
+          that improve the equal-weight mean-variance score, using the MSCI World top-25 proxy.
         </p>
-        <DatasetSelector value={datasetId} onChange={changeDataset} />
       </header>
 
-      <section className="panel advisor-input-panel">
-        <div className="section-head">
-          <h2>Current holdings</h2>
-          <p className="muted">
-            Holdings are assumed to have equal weights. Candidates come from the selected dataset.
-          </p>
-        </div>
-
-        {universe && (
-          <div className="picker-toolbar">
-            <div>
-              <strong>{holdings.length}</strong>
-              <span className="muted"> of {universe.stocks.length} stocks held</span>
-            </div>
-            <div className="picker-actions">
-              <button
-                type="button"
-                className="btn"
-                onClick={() => replaceHoldings(universe.tickers)}
-                disabled={holdings.length === universe.tickers.length}
-              >
-                Select all
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => replaceHoldings([])}
-                disabled={holdings.length === 0}
-              >
-                Clear
-              </button>
-            </div>
+      {!recommendation && (
+        <section className="panel advisor-input-panel">
+          <div className="section-head">
+            <h2>Current holdings</h2>
+            <p className="muted">
+              Holdings are assumed to have equal weights. Candidates come from the MSCI World top-25 proxy.
+            </p>
           </div>
-        )}
 
-        {loadingUniverse && <p className="muted">Loading the stock universe…</p>}
-        {error && <div className="advisor-error" role="alert">{error}</div>}
-
-        {universe && (
-          <>
-            <div className="stock-grid">
-              {universe.stocks.map((stock: StockMeta) => (
-                <StockCard
-                  key={stock.ticker}
-                  stock={stock}
-                  corr={correlationSummary[stock.ticker]}
-                  selected={selected.has(stock.ticker)}
-                  basketCorr={basketCorrelation(stock.ticker)}
-                  onToggle={() => toggleHolding(stock.ticker)}
-                />
-              ))}
-            </div>
-
-            <div className="advisor-actions picker-cta">
+          {universe && (
+            <div className="picker-toolbar">
               <div>
-                <strong>How many swaps should QAOA try?</strong>
-                <div className="advisor-swap-options" role="group" aria-label="Maximum swaps">
-                  {([1, 2] as const).map((count) => (
-                    <button
-                      type="button"
-                      key={count}
-                      className="btn"
-                      aria-pressed={maxSwaps === count}
-                      onClick={() => {
-                        setMaxSwaps(count)
-                        setRecommendation(null)
-                        setError(null)
-                      }}
-                    >
-                      Up to {count}
-                    </button>
-                  ))}
-                </div>
-                <p className="muted advisor-hint">
-                  Each move sells one held stock and buys one unheld stock.
-                </p>
+                <strong>{holdings.length}</strong>
+                <span className="muted"> of {universe.stocks.length} stocks held</span>
               </div>
-              <button
-                type="button"
-                className="btn btn-primary btn-lg"
-                onClick={requestRecommendation}
-                disabled={
-                  loadingUniverse || calculating || holdings.length === 0 || noBuyCandidates
-                }
-              >
-                {calculating ? 'Running QAOA…' : 'Find improvements'}
-              </button>
+              <div className="picker-actions">
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => replaceHoldings(universe.tickers)}
+                  disabled={holdings.length === universe.tickers.length}
+                >
+                  Select all
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => replaceHoldings([])}
+                  disabled={holdings.length === 0}
+                >
+                  Clear
+                </button>
+              </div>
             </div>
-            {noBuyCandidates && (
-              <p className="muted advisor-hint">
-                Leave at least one stock unheld so the advisor has a buy candidate.
-              </p>
-            )}
-          </>
-        )}
-      </section>
+          )}
+
+          {loadingUniverse && <p className="muted">Loading the stock universe…</p>}
+          {error && <div className="advisor-error" role="alert">{error}</div>}
+
+          {universe && (
+            <>
+              <section className="advisor-settings" aria-labelledby="advisor-settings-title">
+                <div className="advisor-settings-heading">
+                  <h3 id="advisor-settings-title">Simulation settings</h3>
+                  <p className="muted">
+                    Adjust the risk preference and how many sequential moves to consider.
+                  </p>
+                </div>
+                <div className="advisor-parameter-grid">
+                  <AdvisorParameterControl
+                    id="risk-tolerance"
+                    label="Risk tolerance"
+                    value={riskAversion}
+                    min={0.1}
+                    max={5}
+                    step={0.1}
+                    level={
+                      riskAversion <= 1
+                        ? 'high'
+                        : riskAversion <= 2.5
+                          ? 'medium'
+                          : 'low'
+                    }
+                    formatValue={formatRiskAversion}
+                    reverseScaleColor
+                    help="This number is the setting the math uses to balance risk and return. Higher values make the advisor favor less volatile portfolios; lower values let expected return matter more."
+                    onChange={(value) => {
+                      setRiskAversion(value)
+                      setRecommendation(null)
+                      setError(null)
+                    }}
+                  />
+                  <AdvisorParameterControl
+                    id="maximum-swaps"
+                    label="Maximum swaps"
+                    value={maxSwaps}
+                    min={1}
+                    max={3}
+                    step={1}
+                    level={
+                      maxSwaps === 1 ? 'low' : maxSwaps === 2 ? 'medium' : 'high'
+                    }
+                    help="Each move sells one stock you hold and buys one you do not. More moves can find additional improvements, but each move runs another search and takes longer."
+                    formatValue={formatSwapCount}
+                    onChange={(value) => {
+                      if (value !== 1 && value !== 2 && value !== 3) return
+                      setMaxSwaps(value)
+                      setRecommendation(null)
+                      setError(null)
+                    }}
+                  />
+                </div>
+              </section>
+              <div className="stock-grid">
+                {universe.stocks.map((stock: StockMeta) => (
+                  <StockCard
+                    key={stock.ticker}
+                    stock={stock}
+                    corr={correlationSummary[stock.ticker]}
+                    selected={selected.has(stock.ticker)}
+                    basketCorr={basketCorrelation(stock.ticker)}
+                    onToggle={() => toggleHolding(stock.ticker)}
+                  />
+                ))}
+              </div>
+
+              <div className="advisor-actions picker-cta">
+                <div>
+                  <p className="muted advisor-hint">
+                    Each move sells one held stock and buys one unheld stock.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className={`btn btn-primary btn-lg advisor-calculate-button${calculating ? ' is-loading' : ''}`}
+                  onClick={requestRecommendation}
+                  aria-busy={calculating}
+                  disabled={
+                    loadingUniverse || calculating || holdings.length === 0 || noBuyCandidates
+                  }
+                >
+                  {calculating && <span className="advisor-spinner" aria-hidden="true" />}
+                  <span>{calculating ? 'Calculating…' : 'Find improvements'}</span>
+                </button>
+              </div>
+              {noBuyCandidates && (
+                <p className="muted advisor-hint">
+                  Leave at least one stock unheld so the advisor has a buy candidate.
+                </p>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      {recommendation && (
+        <section
+          ref={historyPanelRef}
+          className="panel advisor-history-panel"
+        >
+          <PortfolioChart
+            timeline={simulationDatasets[ADVISOR_DATASET].timeline}
+            portfolios={historyPortfolios}
+            step={simulationDatasets[ADVISOR_DATASET].timeline.length - 1}
+            yDomain={historyDomain}
+          />
+          <ul className="advisor-history-legend" aria-label="Portfolio series">
+            {historyPortfolios.map((portfolio) => (
+              <li className="advisor-history-legend-item" key={portfolio.id}>
+                <div className="advisor-history-legend-label">
+                  <span
+                    className="advisor-history-line"
+                    style={{ backgroundColor: portfolio.color }}
+                    aria-hidden="true"
+                  />
+                  <strong>{portfolio.name}</strong>
+                </div>
+                <span className="advisor-history-tickers mono">
+                  {portfolio.tickers.join(' · ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="muted advisor-history-note">
+            Equal-weight portfolios, each starting at 100. Historical recommendations
+            are evaluated over the same period used to calculate them, so this is an
+            in-sample comparison, not an out-of-sample backtest.
+          </p>
+        </section>
+      )}
 
       {recommendation && (
         <section className="panel advisor-results">
@@ -370,7 +622,8 @@ export function AdvisorPage() {
             <h2>Algorithm comparison</h2>
             <p className="muted">
               Both methods start from the same holdings, use equal allocations and the
-              same mean-variance objective, and make up to {maxSwaps} sequential swaps.
+              same mean-variance objective with risk aversion λ={riskAversion.toFixed(1)},
+              and make up to {maxSwaps} sequential swaps.
             </p>
           </div>
           <div className="advisor-comparison">
@@ -390,6 +643,14 @@ export function AdvisorPage() {
         </section>
       )}
 
+      {recommendation && (
+        <div className="advisor-retry-actions">
+          <button type="button" className="btn btn-primary btn-lg" onClick={tryAgain}>
+            Try again
+          </button>
+        </div>
+      )}
+
       <section className="advisor-explainer">
         <div className="section-head">
           <h2>How the quantum search works</h2>
@@ -402,14 +663,15 @@ export function AdvisorPage() {
             with exactly one 1. XY exchanges move that 1 within its group without
             changing the number of 1s. Therefore every measured sample has exactly
             one sale and one purchase. The cost scores the resulting equal-weight
-            portfolio; the second move uses a fresh QAOA run on the updated holdings.
+            portfolio; each additional move uses a fresh QAOA run on the updated
+            holdings.
           </p>
         </div>
         <p className="muted advisor-disclaimer">
           The QAOA “best-swap score” compares its best sample with the exact best
           single swap. Both methods use in-sample dataset statistics; neither is
-          investment advice. The two-move search is sequential and does not guarantee
-          the globally best pair of simultaneous swaps.
+          investment advice. The search is sequential and does not guarantee the
+          globally best sequence of up to three swaps.
         </p>
       </section>
     </div>

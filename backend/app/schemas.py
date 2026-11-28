@@ -48,7 +48,13 @@ class AdvisorRequest(BaseModel):
     holdings: list[str] = Field(
         min_length=1, description="Stocks currently held in the portfolio"
     )
-    max_swaps: Literal[1, 2] = Field(
+    risk_aversion: float = Field(
+        1.0,
+        ge=0.1,
+        le=5.0,
+        description="Mean-variance risk aversion λ; higher values favor lower risk",
+    )
+    max_swaps: Literal[1, 2, 3] = Field(
         2, description="Maximum number of sequential one-for-one swaps"
     )
 
@@ -118,7 +124,7 @@ class AdvisorPlan(BaseModel):
     after: PortfolioMetrics
     n_holdings: int
     weighting: Literal["equal"]
-    max_swaps: Literal[1, 2]
+    max_swaps: Literal[1, 2, 3]
 
 
 class AdvisorResponse(BaseModel):

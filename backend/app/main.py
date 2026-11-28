@@ -7,7 +7,15 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import __version__, advisor, markowitz, markowitz_cache, qaoa, universe
+from app import (
+    __version__,
+    advisor,
+    advisor_cache,
+    markowitz,
+    markowitz_cache,
+    qaoa,
+    universe,
+)
 from app.schemas import (
     AdvisorPlan,
     AdvisorRequest,
@@ -74,18 +82,26 @@ def optimize_advisor(request: AdvisorRequest) -> AdvisorResponse:
             cov,
             holdings=request.holdings,
             max_swaps=request.max_swaps,
+            risk_aversion=request.risk_aversion,
         )
-        classical_result = advisor.recommend_classical(
+        classical_result = advisor_cache.get_cached_or_compute(
+            request.dataset_id,
             tickers,
             mu,
             cov,
             holdings=request.holdings,
             max_swaps=request.max_swaps,
+            risk_aversion=request.risk_aversion,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except advisor.AdvisorError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Unable to save classical Advisor cache: {exc}",
+        ) from exc
     return AdvisorResponse(
         qaoa=AdvisorPlan.model_validate(qaoa_result),
         classical=AdvisorPlan.model_validate(classical_result),
@@ -144,22 +160,14 @@ def optimize_markowitz(request: MarkowitzRequest) -> OptimizeResponse:
 
 @app.post("/api/optimize/qaoa", response_model=QAOAOptimizeResponse)
 def optimize_qaoa(request: QAOARequest) -> QAOAOptimizeResponse:
-    supported = (
-        request.n_select == 5
-        and request.risk_aversion == 1.0
-        and request.weighting == "equal"
-        and request.selection == "exact"
-    )
-    if not supported:
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                "The precomputed QAOA demo supports only n_select=5, "
-                "risk_aversion=1.0, weighting='equal', and selection='exact'."
-            ),
-        )
     try:
-        result = qaoa.load_default_cache(request.dataset_id)
-    except qaoa.CacheUnavailableError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        result = qaoa.get_cached_or_compute(
+            request.dataset_id,
+            risk_aversion=request.risk_aversion,
+        )
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"QAOA could not produce a result: {exc}",
+        ) from exc
     return QAOAOptimizeResponse(**result)

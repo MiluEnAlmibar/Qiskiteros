@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 from itertools import product
 
 import numpy as np
 from qiskit.quantum_info import Statevector
 
+from app import qaoa
 from app.qaoa import _cost_operator
 
 
@@ -35,3 +37,37 @@ def test_cost_operator_matches_portfolio_objective() -> None:
             + penalty * (selection.sum() - budget) ** 2
         )
         assert np.isclose(actual, expected)
+
+
+def test_cached_or_compute_calculates_a_cache_miss_once(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setattr(qaoa, "DATA_DIR", tmp_path)
+    calculations = []
+
+    def fake_precompute(cache_path, dataset_id, settings_override):
+        calculations.append((dataset_id, settings_override["risk_aversion"]))
+        tickers, mu, cov = qaoa.get_arrays(dataset_id)
+        result = {
+            "algorithm": "qaoa",
+            "risk_aversion": settings_override["risk_aversion"],
+        }
+        cache = {
+            "dataset_id": dataset_id,
+            "fingerprint": qaoa._fingerprint(
+                tickers, mu, cov, settings_override, dataset_id
+            ),
+            "settings": settings_override,
+            "result": result,
+        }
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        cache_path.write_text(json.dumps(cache))
+        return cache
+
+    monkeypatch.setattr(qaoa, "precompute_default", fake_precompute)
+
+    first = qaoa.get_cached_or_compute("synthetic", risk_aversion=2.5)
+    second = qaoa.get_cached_or_compute("synthetic", risk_aversion=2.5)
+
+    assert first == second == {"algorithm": "qaoa", "risk_aversion": 2.5}
+    assert calculations == [("synthetic", 2.5)]

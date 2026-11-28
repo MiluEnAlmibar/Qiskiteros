@@ -6,7 +6,8 @@ import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Statevector
 
-from app import advisor
+from app import advisor, advisor_cache
+from app.universe import get_arrays
 
 
 def test_w_state_preparation_is_uniform() -> None:
@@ -84,3 +85,48 @@ def test_classical_advisor_selects_exact_best_sequential_swaps() -> None:
         ("KEEP", "BETTER"),
     ]
     assert result["after"]["utility"] > result["before"]["utility"]
+
+
+def test_classical_advisor_can_apply_three_sequential_swaps() -> None:
+    tickers = ["A", "B", "C", "D", "E", "F"]
+    mu = np.array([0.01, 0.02, 0.03, 0.20, 0.30, 0.40])
+    cov = np.zeros((len(tickers), len(tickers)))
+
+    result = advisor.recommend_classical(
+        tickers=tickers,
+        mu=mu,
+        cov=cov,
+        holdings=["A", "B", "C"],
+        max_swaps=3,
+    )
+
+    assert len(result["swaps"]) == 3
+    assert result["recommended_tickers"] == ["D", "E", "F"]
+
+
+def test_classical_advisor_default_result_is_cached(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(advisor_cache, "CACHE_DIR", tmp_path)
+    tickers, mu, cov = get_arrays("msci_top25")
+    holdings = tickers[:5]
+    result = advisor_cache.get_cached_or_compute(
+        "msci_top25", tickers, mu, cov, holdings, max_swaps=2, risk_aversion=1.0
+    )
+
+    compute_classical = advisor.recommend_classical
+    recomputations = 0
+
+    def count_recomputation(*args, **kwargs):
+        nonlocal recomputations
+        recomputations += 1
+        return compute_classical(*args, **kwargs)
+
+    monkeypatch.setattr(advisor, "recommend_classical", count_recomputation)
+    cached_result = advisor_cache.get_cached_or_compute(
+        "msci_top25", tickers, mu, cov, holdings, max_swaps=2, risk_aversion=1.0
+    )
+    advisor_cache.get_cached_or_compute(
+        "msci_top25", tickers, mu, cov, holdings, max_swaps=2, risk_aversion=1.5
+    )
+
+    assert cached_result == result
+    assert recomputations == 1
