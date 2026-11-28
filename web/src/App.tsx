@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import simulation from './data/simulation.json'
-import type { Portfolio, Simulation } from './types'
+import type { OptimizeResponse, Portfolio, Simulation } from './types'
+import { optimizeMarkowitz } from './api'
 import { usePlayback } from './usePlayback'
 import { StockPicker } from './components/StockPicker'
 import { PortfolioChart } from './components/PortfolioChart'
@@ -10,7 +11,20 @@ import './App.css'
 
 const data = simulation as unknown as Simulation
 
-function userPortfolioValues(picks: string[]): number[] {
+function weightedValues(
+  tickers: string[],
+  weights: Record<string, number>,
+): number[] {
+  const n = data.timeline.length
+  return Array.from({ length: n }, (_, t) =>
+    tickers.reduce(
+      (acc, ticker) => acc + (weights[ticker] ?? 0) * data.stock_series[ticker][t],
+      0,
+    ),
+  )
+}
+
+function equalWeightedValues(picks: string[]): number[] {
   const n = data.timeline.length
   if (picks.length === 0) return Array.from({ length: n }, () => 100)
   return Array.from({ length: n }, (_, t) => {
@@ -45,20 +59,45 @@ function summarize(portfolios: Portfolio[]) {
 function App() {
   const [view, setView] = useState<'select' | 'sim'>('select')
   const [userPicks, setUserPicks] = useState<string[]>([])
+  const [markowitz, setMarkowitz] = useState<OptimizeResponse | null>(null)
+
+  useEffect(() => {
+    if (view !== 'sim') return
+    let cancelled = false
+    optimizeMarkowitz(5).then((result) => {
+      if (!cancelled) setMarkowitz(result)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [view])
 
   const portfolios = useMemo<Portfolio[]>(() => {
     return data.portfolios.map((p) => {
-      if (p.id !== 'user') return p
-      return {
-        ...p,
-        name: 'Your Picks',
-        description: 'Your hand-picked basket',
-        tickers: userPicks,
-        n_assets: userPicks.length,
-        values: userPortfolioValues(userPicks),
+      if (p.id === 'user') {
+        return {
+          ...p,
+          name: 'Your Picks',
+          description: 'Your hand-picked basket',
+          tickers: userPicks,
+          n_assets: userPicks.length,
+          values: equalWeightedValues(userPicks),
+        }
       }
+      if (p.id === 'classical' && markowitz) {
+        return {
+          ...p,
+          description: 'Classical Markowitz mean-variance optimizer',
+          tickers: markowitz.tickers,
+          weights: markowitz.weights,
+          sharpe: markowitz.sharpe,
+          n_assets: markowitz.tickers.length,
+          values: weightedValues(markowitz.tickers, markowitz.weights),
+        }
+      }
+      return p
     })
-  }, [userPicks])
+  }, [userPicks, markowitz])
 
   const summary = useMemo(() => summarize(portfolios), [portfolios])
 
@@ -96,6 +135,7 @@ function App() {
   }
 
   const currentLabel = data.timeline[Math.min(Math.floor(step), maxStep)]
+  const classicalLabel = markowitz ? 'Markowitz (live)' : 'Mean-Variance'
 
   return (
     <div className="app">
@@ -103,9 +143,9 @@ function App() {
         <div className="hero-kicker mono">Quantum Optimization · Stock Picking</div>
         <h1>Portfolio growth simulator</h1>
         <p className="hero-sub">
-          Your {userPicks.length}-stock basket against QAOA, Mean-Variance, and the total
-          market over five correlated simulated years. Algorithms currently pick five
-          stocks at random — placeholders until real optimizers are wired in.
+          Your {userPicks.length}-stock basket against {classicalLabel}, QAOA, and the
+          total market over five correlated simulated years. QAOA currently picks five
+          stocks at random — placeholder until the quantum optimizer is wired in.
         </p>
         <div className="hero-stats">
           <div className="stat">
@@ -121,8 +161,10 @@ function App() {
             <span className="stat-value mono">Correlated GBM</span>
           </div>
           <div className="stat">
-            <span className="stat-label muted">Seed</span>
-            <span className="stat-value mono">#{data.metadata.seed}</span>
+            <span className="stat-label muted">Markowitz</span>
+            <span className="stat-value mono">
+              {markowitz ? `Sharpe ${markowitz.sharpe.toFixed(2)}` : 'offline'}
+            </span>
           </div>
         </div>
         <div className="hero-actions">

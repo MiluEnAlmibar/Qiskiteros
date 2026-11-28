@@ -29,7 +29,9 @@ export function PortfolioCards({ portfolios, summary, step }: Props) {
                   <p className="muted">{p.description}</p>
                 </div>
               </div>
-              <span className="badge mono">{p.n_assets} assets</span>
+              <span className="badge mono">
+                {p.n_assets} assets{p.sharpe !== undefined ? ` · s ${p.sharpe.toFixed(2)}` : ''}
+              </span>
             </header>
 
             <div className="card-metrics">
@@ -47,23 +49,27 @@ export function PortfolioCards({ portfolios, summary, step }: Props) {
             </div>
 
             <div className="chips">
-              {p.tickers.map((t) => (
-                <span
-                  className={`ticker ${
-                    t === info.best_stock ? 'best' : t === info.worst_stock ? 'worst' : ''
-                  }`}
-                  key={t}
-                  title={
-                    t === info.best_stock
-                      ? 'Best performer in this basket'
-                      : t === info.worst_stock
-                        ? 'Weakest performer in this basket'
-                        : t
-                  }
-                >
-                  {t}
-                </span>
-              ))}
+              {p.tickers.map((t) => {
+                const weight = p.weights?.[t]
+                return (
+                  <span
+                    className={`ticker ${
+                      t === info.best_stock ? 'best' : t === info.worst_stock ? 'worst' : ''
+                    }`}
+                    key={t}
+                    title={
+                      t === info.best_stock
+                        ? 'Best performer in this basket'
+                        : t === info.worst_stock
+                          ? 'Weakest performer in this basket'
+                          : t
+                    }
+                  >
+                    {t}
+                    {weight !== undefined ? ` ${Math.round(weight * 100)}%` : ''}
+                  </span>
+                )
+              })}
             </div>
 
             <footer className="card-foot muted">

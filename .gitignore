@@ -12,6 +12,7 @@ output/
 # Python
 __pycache__/
 *.py[cod]
+.venv/
 
 # Logs / OS
 *.log

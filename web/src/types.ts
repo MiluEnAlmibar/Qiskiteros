@@ -22,6 +22,8 @@ export interface Portfolio {
   tickers: string[]
   n_assets: number
   values: number[]
+  weights?: Record<string, number>
+  sharpe?: number
 }
 
 export interface SimulationSummary {
@@ -57,4 +59,18 @@ export interface Simulation {
 export interface Point {
   label: string
   [portfolioId: string]: string | number
+}
+
+export interface OptimizeResponse {
+  algorithm: string
+  tickers: string[]
+  weights: Record<string, number>
+  expected_return: number
+  risk: number
+  sharpe: number
+  utility: number
+  n_select: number
+  selection: string
+  weighting: string
+  risk_aversion: number
 }
