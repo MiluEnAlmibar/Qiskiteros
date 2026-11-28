@@ -1,0 +1,23 @@
+[project]
+name = "quantum"
+version = "0.1.0"
+description = "QAOA para selección de cartera con restricción de presupuesto (BasQ Qiskit Fall Fest 2026, reto 2)"
+readme = "README.md"
+authors = [
+    { name = "Miriam Bernat", email = "miriam.bernat03@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "qiskit[visualization]>=2.6.2",
+    "qiskit-aer>=0.18.4",
+    "qiskit-ibm-runtime>=0.52.1",
+    "rustworkx>=0.18.1",
+    "classiq>=1.37.0",
+]
+
+[project.scripts]
+quantum = "quantum:main"
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14.0"]
+build-backend = "uv_build"

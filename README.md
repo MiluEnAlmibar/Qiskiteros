@@ -1,0 +1,73 @@
+# Qiskiteros · Reto 2: QAOA para selección de cartera
+
+Solución del **nivel Beginner** del reto 2 del *BasQ Qiskit Fall Fest 2026*: selección de cartera con restricción de presupuesto resuelta con QAOA y comprobada contra el óptimo exacto por fuerza bruta.
+
+> Elegir exactamente **K** de **n** activos minimizando  `f(x) = q·xᵀΣx − μᵀx`
+> (riesgo menos rentabilidad), con la restricción `Σxᵢ = K` codificada como penalización `λ(Σxᵢ − K)²`.
+
+## Estructura
+
+| Ruta | Contenido |
+|---|---|
+| [`notebooks/beginner_solution.ipynb`](notebooks/beginner_solution.ipynb) | **La solución**: formulación, QAOA con Qiskit, experimentos sobre p y λ, y conclusiones |
+| [`challenge_2_tutorial.ipynb`](challenge_2_tutorial.ipynb) | Tutorial original del reto (QAOA para Max-Cut) |
+| [`src/quantum/portfolio_data.py`](src/quantum/portfolio_data.py) | Generador del dataset sintético y verificación por fuerza bruta |
+| [`src/quantum/portfolio_qaoa.py`](src/quantum/portfolio_qaoa.py) | Hamiltoniano, simulador QAOA rápido, métricas, barridos y mixer XY |
+| [`data/portfolio_beginner.json`](data/portfolio_beginner.json) | Las 4 instancias con su solución de referencia |
+
+## Puesta en marcha
+
+Requiere [uv](https://docs.astral.sh/uv/) y Python ≥ 3.13.
+
+```bash
+uv sync                                        # instala las dependencias
+uv run python -m quantum.portfolio_data        # regenera y verifica el dataset
+uv run python -m quantum.portfolio_qaoa        # comprobaciones contra Qiskit + barrido de ejemplo
+uv run --with jupyter jupyter lab              # abre los notebooks
+```
+
+## Dataset
+
+Los datos son sintéticos: no pretenden ser realistas, sino **fiables** para hacer pruebas. Se generan con semillas fijas, y solo se acepta una instancia si cumple todo esto:
+
+- Σ es simétrica y definida positiva (modelo de factores más ruido propio de cada activo).
+- Los números se redondean **antes** de calcular el óptimo, así que el óptimo guardado es exacto para los datos del fichero.
+- El óptimo válido es único y supera al segundo mejor por al menos un 5 % del rango de valores.
+- El óptimo **no** coincide ni con "los K de mayor rentabilidad" ni con "los K de menor riesgo".
+
+| Instancia | Qubits | K | Carteras válidas | Umbral exacto de λ |
+|---|---|---|---|---|
+| tiny | 4 | 2 | 6 | 0.0698 |
+| small | 6 | 3 | 20 | 0.1479 |
+| medium | 8 | 4 | 70 | 0.0950 |
+| large | 10 | 4 | 210 | 0.1150 |
+
+Cada instancia incluye, calculado por fuerza bruta: el óptimo y las 5 mejores carteras, el valor de la peor cartera válida (para normalizar el ratio de aproximación) y el **umbral exacto de λ**, que es el valor mínimo para que el estado de menor energía del Hamiltoniano penalizado sea la cartera óptima.
+
+## Resultados
+
+Instancia `small` (6 qubits), simulación sin ruido, 4096 muestras. Detalle completo en el notebook.
+
+**1. Ratio de aproximación frente a la profundidad p.** Con λ cerca del umbral (1.1×), el ratio medio de las carteras válidas sube de 0.63 (azar) a **0.74** con p = 5, y la probabilidad de obtener el óptimo pasa de 1.7 % a **6.4 %**. Con λ = 2× no mejora (≈ 0.63): las capas extra se dedican a cumplir la restricción y no a elegir mejores carteras.
+
+**2. Fuerza de la penalización λ frente a validez.** Por debajo del umbral, el estado fundamental del Hamiltoniano es inválido. Por encima, la validez sube de forma monótona (62 % → 99 %), pero la calidad cae hasta el nivel del azar (0.72 → 0.62). Es un compromiso entre validez y calidad; la mejor elección práctica es λ ≈ 1.1–2× el umbral, con posprocesado de las muestras inválidas.
+
+**Más allá.** Un mixer XY con estado inicial de Dicke, que conserva la restricción por construcción, consigue con p = 1 un 100 % de válidas, un ratio de 0.82 y P(óptimo) = 14.6 %, mejor que cualquier configuración con penalización. Es una simulación idealizada.
+
+| Método | Válidas | Ratio medio | P(óptimo) |
+|---|---|---|---|
+| Azar (p = 0) | 31 % | 0.62 | 1.6 % |
+| Penalización, λ = 1.1×, p = 5 | 61 % | 0.74 | 6.4 % |
+| Penalización, λ = 2×, p = 5 | 96 % | 0.63 | 5.1 % |
+| Mixer XY, p = 1 | 100 % | 0.82 | 14.6 % |
+
+## Notas técnicas
+
+- **Ratio de aproximación normalizado:** `r = (f_peor − f(x)) / (f_peor − f*)`, que vale 1 en el óptimo y 0 en la peor cartera válida. El cociente `f/f*` del tutorial no sirve porque `f` es negativa.
+- **Simulador rápido:** como el Hamiltoniano es diagonal, QAOA se simula con numpy. `check_against_qiskit` comprueba que da los mismos resultados que `QAOAAnsatz` y Statevector.
+- **Orden de bits:** en las claves de `get_counts()` de Qiskit, el carácter de la derecha es el qubit 0. `sample_metrics` ya lo tiene en cuenta.
+- **Orden de parámetros:** `QAOAAnsatz` usa `[β…, γ…]`. Para convertir, usa `to_ansatz_params`.
+
+## Créditos
+
+El tutorial [`challenge_2_tutorial.ipynb`](challenge_2_tutorial.ipynb) es obra de **Benjamin Tirado** para el BasQ Qiskit Fall Fest 2026 (texto bajo CC BY 4.0, código bajo Apache 2.0). Cita original: *B. Tirado, Combinatorial Optimization with QAOA: Max-Cut, tutorial notebook, BasQ Qiskit Fall Fest, 2026.*
