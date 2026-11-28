@@ -1,4 +1,43 @@
-import type { DatasetId, OptimizeResponse, QAOAResponse } from './types'
+import type {
+  AdvisorResponse,
+  DatasetId,
+  OptimizeResponse,
+  QAOAResponse,
+  UniverseResponse,
+} from './types'
+
+async function errorMessage(response: Response, action: string): Promise<string> {
+  const body = await response.json().catch(() => null) as { detail?: string } | null
+  return body?.detail ?? `${action} failed (${response.status})`
+}
+
+export async function getUniverse(datasetId: DatasetId): Promise<UniverseResponse> {
+  const response = await fetch(`/api/universe?dataset_id=${encodeURIComponent(datasetId)}`)
+  if (!response.ok) {
+    throw new Error(await errorMessage(response, 'Loading stock universe'))
+  }
+  return (await response.json()) as UniverseResponse
+}
+
+export async function getAdvisorRecommendation(
+  datasetId: DatasetId,
+  holdings: string[],
+  maxSwaps: 1 | 2,
+): Promise<AdvisorResponse> {
+  const response = await fetch('/api/advisor', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      dataset_id: datasetId,
+      holdings,
+      max_swaps: maxSwaps,
+    }),
+  })
+  if (!response.ok) {
+    throw new Error(await errorMessage(response, 'Getting QAOA advice'))
+  }
+  return (await response.json()) as AdvisorResponse
+}
 
 export async function optimizeMarkowitz(
   datasetId: DatasetId = 'synthetic',

@@ -64,6 +64,18 @@ Both algorithms optimize the selection of exactly five stocks and assign each a
 that equal-weighted portfolio objective; QAOA encodes the same fixed-cardinality
 objective in its binary cost Hamiltonian.
 
+The existing growth simulator is available at `/chart`; the default `/` route
+opens the new `/advisor` page. The advisor accepts an existing basket and uses
+feasible-subspace QAOA to recommend up to two sequential one-for-one swaps.
+Each QAOA round maps one qubit to each stock: a `1` means sell for a held stock
+or buy for an unheld stock. Its initial state is a product of one-excitation W
+states, and its XY mixer preserves one excitation in each group. This guarantees
+exactly one sale and one purchase in every sample without penalty terms. The
+second round runs only after the first improves the equal-weight mean-variance
+utility. The classical comparison exhaustively evaluates every one-swap option
+at each step and takes the best improving move; it is exact for each local
+decision, but not a global search over pairs of swaps.
+
 ## Dataset
 
 Los datos son sintéticos: no pretenden ser realistas, sino **fiables** para hacer pruebas. Se generan con semillas fijas, y solo se acepta una instancia si cumple todo esto:

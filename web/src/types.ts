@@ -81,6 +81,49 @@ export interface OptimizeResponse {
   risk_aversion: number
 }
 
+export interface UniverseResponse {
+  tickers: string[]
+  expected_returns: number[]
+  risks: number[]
+  covariance_matrix: number[][]
+  stocks: StockMeta[]
+}
+
+export interface PortfolioMetrics {
+  expected_return: number
+  risk: number
+  sharpe: number
+  utility: number
+}
+
+export interface AdvisorSwap {
+  sell_ticker: string
+  buy_ticker: string
+  utility_before: number
+  utility_after: number
+  local_optimum_ratio: number | null
+  depth: number | null
+  shots: number | null
+  valid_fraction: number | null
+}
+
+export interface AdvisorPlan {
+  algorithm: string
+  current_tickers: string[]
+  recommended_tickers: string[]
+  swaps: AdvisorSwap[]
+  before: PortfolioMetrics
+  after: PortfolioMetrics
+  n_holdings: number
+  weighting: 'equal'
+  max_swaps: 1 | 2
+}
+
+export interface AdvisorResponse {
+  qaoa: AdvisorPlan
+  classical: AdvisorPlan
+}
+
 export interface QAOAResponse extends OptimizeResponse {
   depth: number
   shots: number

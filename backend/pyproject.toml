@@ -1,7 +1,7 @@
 [project]
 name = "quantum-portfolio-backend"
 version = "0.1.0"
-description = "Optimization API for the quantum portfolio game (Markowitz now, QAOA later)"
+description = "Qiskit QAOA portfolio optimization and swap recommendations"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

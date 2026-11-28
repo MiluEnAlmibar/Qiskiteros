@@ -16,6 +16,7 @@ import { DatasetSelector } from './components/DatasetSelector'
 import { PortfolioChart } from './components/PortfolioChart'
 import { Controls } from './components/Controls'
 import { PortfolioCards } from './components/PortfolioCards'
+import { AdvisorPage } from './components/AdvisorPage'
 import './App.css'
 
 const datasets: Record<DatasetId, Simulation> = {
@@ -70,7 +71,7 @@ function summarize(data: Simulation, portfolios: Portfolio[]) {
   )
 }
 
-function App() {
+function ChartPage() {
   const [view, setView] = useState<'select' | 'sim'>('select')
   const [datasetId, setDatasetId] = useState<DatasetId>('synthetic')
   const [userPicks, setUserPicks] = useState<string[]>([])
@@ -313,6 +314,34 @@ function App() {
         {data.metadata.weighting}
       </footer>
     </div>
+  )
+}
+
+function App() {
+  const pathname = window.location.pathname
+  const page = pathname === '/chart' ? 'chart' : 'advisor'
+
+  useEffect(() => {
+    if (pathname !== '/chart' && pathname !== '/advisor') {
+      window.history.replaceState(null, '', '/advisor')
+    }
+  }, [pathname])
+
+  return (
+    <>
+      <header className="product-nav">
+        <a className="product-brand mono" href="/advisor">Quantum Portfolio</a>
+        <nav aria-label="Products">
+          <a href="/advisor" aria-current={page === 'advisor' ? 'page' : undefined}>
+            Advisor
+          </a>
+          <a href="/chart" aria-current={page === 'chart' ? 'page' : undefined}>
+            Growth chart
+          </a>
+        </nav>
+      </header>
+      {page === 'chart' ? <ChartPage /> : <AdvisorPage />}
+    </>
   )
 }
 
