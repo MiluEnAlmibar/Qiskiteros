@@ -1,0 +1,432 @@
+{
+  "metadata": {
+    "title": "Fictional stock universe for quantum portfolio optimization",
+    "n_assets": 10,
+    "return_horizon": "annualized",
+    "risk_definition": "annualized standard deviation of returns",
+    "covariance_model": "linear factor model: Sigma = B F B^T + D",
+    "factors": [
+      "market",
+      "growth",
+      "energy"
+    ],
+    "factor_covariance": [
+      [
+        0.04,
+        0.024,
+        0.014
+      ],
+      [
+        0.024,
+        0.0625,
+        0.008
+      ],
+      [
+        0.014,
+        0.008,
+        0.0529
+      ]
+    ],
+    "note": "All companies, tickers, and figures are fictional."
+  },
+  "stocks": [
+    {
+      "ticker": "AURX",
+      "company": "Auronix Dynamics",
+      "sector": "Aerospace & Defense",
+      "expected_return": 0.142,
+      "risk": 0.28,
+      "idiosyncratic_vol": 0.186566,
+      "factor_loadings": {
+        "market": 0.72,
+        "growth": 0.35,
+        "energy": 0.1
+      }
+    },
+    {
+      "ticker": "BORE",
+      "company": "Boreal Energy",
+      "sector": "Renewable Energy",
+      "expected_return": 0.118,
+      "risk": 0.32,
+      "idiosyncratic_vol": 0.153894,
+      "factor_loadings": {
+        "market": 0.65,
+        "growth": 0.15,
+        "energy": 0.85
+      }
+    },
+    {
+      "ticker": "CRYN",
+      "company": "Cryon Semiconductor",
+      "sector": "Technology",
+      "expected_return": 0.165,
+      "risk": 0.35,
+      "idiosyncratic_vol": 0.13104,
+      "factor_loadings": {
+        "market": 0.8,
+        "growth": 0.85,
+        "energy": 0.05
+      }
+    },
+    {
+      "ticker": "DLTH",
+      "company": "Delta Health Systems",
+      "sector": "Healthcare",
+      "expected_return": 0.092,
+      "risk": 0.18,
+      "idiosyncratic_vol": 0.148565,
+      "factor_loadings": {
+        "market": 0.55,
+        "growth": -0.15,
+        "energy": 0.05
+      }
+    },
+    {
+      "ticker": "EMBR",
+      "company": "Ember Financial Group",
+      "sector": "Financials",
+      "expected_return": 0.105,
+      "risk": 0.22,
+      "idiosyncratic_vol": 0.105086,
+      "factor_loadings": {
+        "market": 0.78,
+        "growth": 0.2,
+        "energy": 0.1
+      }
+    },
+    {
+      "ticker": "FLUX",
+      "company": "Fluxion Robotics",
+      "sector": "Industrials",
+      "expected_return": 0.155,
+      "risk": 0.33,
+      "idiosyncratic_vol": 0.111183,
+      "factor_loadings": {
+        "market": 0.74,
+        "growth": 0.8,
+        "energy": 0.15
+      }
+    },
+    {
+      "ticker": "GRNT",
+      "company": "Granite Materials",
+      "sector": "Materials",
+      "expected_return": 0.078,
+      "risk": 0.22,
+      "idiosyncratic_vol": 0.11857,
+      "factor_loadings": {
+        "market": 0.6,
+        "growth": -0.05,
+        "energy": 0.5
+      }
+    },
+    {
+      "ticker": "HELS",
+      "company": "Helios Cloud Systems",
+      "sector": "Technology",
+      "expected_return": 0.148,
+      "risk": 0.32,
+      "idiosyncratic_vol": 0.146215,
+      "factor_loadings": {
+        "market": 0.76,
+        "growth": 0.7,
+        "energy": 0.05
+      }
+    },
+    {
+      "ticker": "IVRY",
+      "company": "Ivory Consumer Brands",
+      "sector": "Consumer Staples",
+      "expected_return": 0.065,
+      "risk": 0.14,
+      "idiosyncratic_vol": 0.097359,
+      "factor_loadings": {
+        "market": 0.48,
+        "growth": -0.35,
+        "energy": 0.1
+      }
+    },
+    {
+      "ticker": "JETS",
+      "company": "Jetstream Logistics",
+      "sector": "Industrials",
+      "expected_return": 0.088,
+      "risk": 0.24,
+      "idiosyncratic_vol": 0.117315,
+      "factor_loadings": {
+        "market": 0.7,
+        "growth": 0.1,
+        "energy": 0.45
+      }
+    }
+  ],
+  "expected_returns": [
+    0.142,
+    0.118,
+    0.165,
+    0.092,
+    0.105,
+    0.155,
+    0.078,
+    0.148,
+    0.065,
+    0.088
+  ],
+  "risks": [
+    0.28,
+    0.32,
+    0.35,
+    0.18,
+    0.22,
+    0.33,
+    0.22,
+    0.32,
+    0.14,
+    0.24
+  ],
+  "covariance_matrix": [
+    [
+      0.0784,
+      0.046528,
+      0.06575,
+      0.016145,
+      0.039916,
+      0.063253,
+      0.030247,
+      0.058213,
+      0.006361,
+      0.039192
+    ],
+    [
+      0.046528,
+      0.1024,
+      0.062972,
+      0.020822,
+      0.044251,
+      0.06442,
+      0.050944,
+      0.056546,
+      0.014325,
+      0.057097
+    ],
+    [
+      0.06575,
+      0.062972,
+      0.1225,
+      0.019329,
+      0.058028,
+      0.100571,
+      0.038546,
+      0.092296,
+      0.002099,
+      0.053733
+    ],
+    [
+      0.016145,
+      0.020822,
+      0.019329,
+      0.0324,
+      0.016658,
+      0.018886,
+      0.015821,
+      0.017931,
+      0.008604,
+      0.017908
+    ],
+    [
+      0.039916,
+      0.044251,
+      0.058028,
+      0.016658,
+      0.0484,
+      0.055963,
+      0.029744,
+      0.051728,
+      0.008526,
+      0.037396
+    ],
+    [
+      0.063253,
+      0.06442,
+      0.100571,
+      0.018886,
+      0.055963,
+      0.1089,
+      0.03944,
+      0.088191,
+      0.002765,
+      0.053639
+    ],
+    [
+      0.030247,
+      0.050944,
+      0.038546,
+      0.015821,
+      0.029744,
+      0.03944,
+      0.0484,
+      0.035063,
+      0.012403,
+      0.03789
+    ],
+    [
+      0.058213,
+      0.056546,
+      0.092296,
+      0.017931,
+      0.051728,
+      0.088191,
+      0.035063,
+      0.1024,
+      0.003044,
+      0.048267
+    ],
+    [
+      0.006361,
+      0.014325,
+      0.002099,
+      0.008604,
+      0.008526,
+      0.002765,
+      0.012403,
+      0.003044,
+      0.0196,
+      0.011729
+    ],
+    [
+      0.039192,
+      0.057097,
+      0.053733,
+      0.017908,
+      0.037396,
+      0.053639,
+      0.03789,
+      0.048267,
+      0.011729,
+      0.0576
+    ]
+  ],
+  "correlation_matrix": [
+    [
+      1.0,
+      0.519283,
+      0.670921,
+      0.320342,
+      0.647987,
+      0.684562,
+      0.491027,
+      0.649699,
+      0.162264,
+      0.583214
+    ],
+    [
+      0.519283,
+      1.0,
+      0.56225,
+      0.361493,
+      0.628572,
+      0.610036,
+      0.723633,
+      0.552205,
+      0.31976,
+      0.743447
+    ],
+    [
+      0.670921,
+      0.56225,
+      1.0,
+      0.306802,
+      0.753604,
+      0.870742,
+      0.500601,
+      0.824069,
+      0.042832,
+      0.639676
+    ],
+    [
+      0.320342,
+      0.361493,
+      0.306802,
+      1.0,
+      0.420644,
+      0.317942,
+      0.399527,
+      0.311298,
+      0.341419,
+      0.414531
+    ],
+    [
+      0.647987,
+      0.628572,
+      0.753604,
+      0.420644,
+      1.0,
+      0.770847,
+      0.614545,
+      0.73478,
+      0.276818,
+      0.708267
+    ],
+    [
+      0.684562,
+      0.610036,
+      0.870742,
+      0.317942,
+      0.770847,
+      1.0,
+      0.543244,
+      0.83514,
+      0.059859,
+      0.677257
+    ],
+    [
+      0.491027,
+      0.723633,
+      0.500601,
+      0.399527,
+      0.614545,
+      0.543244,
+      1.0,
+      0.498054,
+      0.402687,
+      0.717614
+    ],
+    [
+      0.649699,
+      0.552205,
+      0.824069,
+      0.311298,
+      0.73478,
+      0.83514,
+      0.498054,
+      1.0,
+      0.067946,
+      0.62848
+    ],
+    [
+      0.162264,
+      0.31976,
+      0.042832,
+      0.341419,
+      0.276818,
+      0.059859,
+      0.402687,
+      0.067946,
+      1.0,
+      0.349077
+    ],
+    [
+      0.583214,
+      0.743447,
+      0.639676,
+      0.414531,
+      0.708267,
+      0.677257,
+      0.717614,
+      0.62848,
+      0.349077,
+      1.0
+    ]
+  ]
+}
