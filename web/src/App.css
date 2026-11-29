@@ -21,6 +21,36 @@
   text-decoration: none;
 }
 
+.language-toggle {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.language-toggle button {
+  border: 0;
+  padding: 5px 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.language-toggle button[aria-pressed='true'] {
+  color: var(--text);
+}
+
+.language-toggle button:hover {
+  color: var(--accent);
+}
+
+.global-disclaimer {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 22px 24px;
+}
+
 .product-nav nav {
   display: flex;
   gap: 8px;
@@ -534,6 +564,11 @@
   .chart-header {
     flex-direction: column;
   }
+
+  .chatbot {
+    right: 14px;
+    bottom: 14px;
+  }
 }
 
 /* ---------- Picker / stock cards ---------- */
@@ -637,6 +672,9 @@
 }
 
 .stock-name {
+  display: flex;
+  align-items: flex-start;
+  min-height: 2.6em;
   font-size: 0.82rem;
   color: var(--muted);
   margin-top: 2px;
@@ -677,12 +715,14 @@
 
 .stock-metrics {
   display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: 8px;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 12px;
 }
 
 .stock-metric .metric-label {
   margin-bottom: 4px;
+  font-size: 9px;
+  white-space: nowrap;
 }
 
 .risk-row {
@@ -711,10 +751,37 @@
   font-weight: 600;
 }
 
+.return-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.return-bar {
+  flex: 1;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #22304c;
+}
+
+.return-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--good);
+}
+
+.return-fill.negative {
+  background: var(--bad);
+}
+
 .ret-val {
   color: var(--good);
 }
 
+.ret-val.negative {
+  color: var(--bad);
+}
 .stock-corr {
   border-top: 1px solid var(--border-soft);
   padding-top: 9px;
@@ -867,15 +934,39 @@
 }
 
 .advisor-settings {
-  margin: 0 0 18px;
+  min-width: 0;
+  margin: 0;
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: rgba(10, 14, 26, 0.35);
 }
 
+.advisor-control-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.advisor-control-row .advisor-parameter-grid {
+  margin-top: 12px;
+}
+
+.advisor-control-row .picker-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.advisor-control-row .advisor-calculate-button {
+  min-width: 210px;
+}
+
 .advisor-settings-heading h3 {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 0.98rem;
 }
 
@@ -908,7 +999,7 @@
   --parameter-color: var(--bad);
 }
 
-.advisor-parameter-reversed .advisor-range {
+.advisor-parameter-risk-tolerance .advisor-range {
   background: linear-gradient(90deg, var(--bad), #fbbf24 50%, var(--good));
 }
 
@@ -946,53 +1037,258 @@
   color: var(--bad);
 }
 
-.advisor-help {
+.concept-help {
   position: relative;
   display: inline-flex;
+  vertical-align: middle;
+  flex: 0 0 auto;
 }
 
-.advisor-help-button {
+.concept-help-trigger {
   width: 22px;
   height: 22px;
   padding: 0;
-  border: 1px solid var(--muted);
+  border: 1px solid #53627d;
   border-radius: 50%;
-  background: transparent;
-  color: var(--muted);
-  font-size: 0.76rem;
+  background: rgba(124, 108, 240, 0.1);
+  color: #bcb2ff;
+  font-size: 0.8rem;
   font-weight: 700;
+  line-height: 1;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.advisor-help-button:hover,
-.advisor-help-button:focus-visible {
+.concept-help-trigger:hover,
+.concept-help-trigger:focus-visible,
+.concept-help.is-open .concept-help-trigger {
   border-color: var(--accent);
   color: var(--text);
+  background: var(--accent-soft);
 }
 
-.advisor-tooltip {
+.concept-help-card {
   position: absolute;
-  z-index: 5;
-  right: -8px;
-  bottom: calc(100% + 9px);
-  width: min(280px, 75vw);
-  padding: 10px 12px;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  display: grid;
+  gap: 8px;
+  width: min(310px, calc(100vw - 36px));
+  padding: 14px;
   border: 1px solid var(--border);
-  border-radius: 9px;
-  background: #0c1221;
+  border-radius: 12px;
+  background: #111a2d;
   color: var(--text);
   box-shadow: var(--shadow);
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 400;
-  line-height: 1.45;
+  line-height: 1.5;
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
 }
 
-.advisor-help:hover .advisor-tooltip,
-.advisor-help:focus-within .advisor-tooltip {
+.concept-help-card::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 12px;
+  content: '';
+}
+
+.concept-help-card strong {
+  font-size: 0.88rem;
+}
+
+.concept-help-card span {
+  color: var(--muted);
+}
+
+.concept-help:hover .concept-help-card,
+.concept-help:focus-within .concept-help-card,
+.concept-help.is-open .concept-help-card {
   opacity: 1;
+  pointer-events: auto;
   visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.concept-help-ask {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #bcb2ff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.concept-help-ask:hover {
+  color: var(--text);
+}
+
+.advisor-section-title,
+.advisor-metric-label,
+.chart-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chart-title {
+  width: fit-content;
+}
+
+.advisor-plan-title {
+  display: grid;
+  grid-template-columns: auto 22px;
+  align-items: center;
+  justify-content: start;
+  column-gap: 8px;
+}
+
+.advisor-plan-title p {
+  grid-column: 1 / -1;
+}
+
+.advisor-metric-label {
+  align-items: flex-start;
+}
+
+.advisor-metric-label-text {
+  flex: 1 1 0;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.chatbot {
+  position: fixed;
+  z-index: 50;
+  right: 24px;
+  bottom: 24px;
+}
+
+.chat-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 14px);
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 28px));
+  height: min(520px, calc(100dvh - 120px));
+  min-height: 340px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #10182a;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+}
+
+.chat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 16px;
+  border-bottom: 1px solid var(--border-soft);
+  background: rgba(22, 32, 56, 0.75);
+}
+
+.chat-header > div {
+  display: grid;
+  gap: 3px;
+}
+
+.chat-header strong {
+  font-size: 0.95rem;
+}
+
+.chat-header span {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.chat-close {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.chat-close:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.chat-messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 16px 14px;
+}
+
+.chat-message {
+  max-width: 90%;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: rgba(22, 32, 56, 0.9);
+  color: #d7dfef;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.chat-message.user {
+  align-self: flex-end;
+  border-color: rgba(124, 108, 240, 0.4);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.chat-form {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.chat-form input {
+  min-width: 0;
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  outline: none;
+  background: rgba(10, 14, 26, 0.75);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.chat-form input:focus {
+  border-color: var(--accent);
+}
+
+.chat-form .btn {
+  padding: 9px 13px;
+  min-width: auto;
+}
+
+.chat-disclaimer {
+  margin: 0;
+  padding: 0 12px 10px;
+  color: var(--faint);
+  font-size: 0.68rem;
+  text-align: center;
 }
 
 .advisor-parameter-inputs {
@@ -1052,6 +1348,16 @@
   font-size: 0.82rem;
 }
 
+@media (max-width: 760px) {
+  .advisor-control-row {
+    grid-template-columns: 1fr;
+  }
+
+  .advisor-control-row .picker-cta {
+    padding: 0;
+  }
+}
+
 .advisor-error {
   margin: 14px 0;
   border: 1px solid rgba(248, 113, 113, 0.4);
@@ -1063,6 +1369,7 @@
 
 .advisor-results {
   margin-top: 26px;
+  scroll-margin-top: 10px;
 }
 
 .advisor-history-panel {
@@ -1163,14 +1470,14 @@
 }
 
 .advisor-no-moves {
-  margin: 14px 0 0;
+  margin: 0 0 16px;
   font-size: 0.86rem;
 }
 
 .advisor-metrics {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  gap: 16px;
 }
 
 .advisor-metric {
@@ -1216,7 +1523,7 @@
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 12px;
-  margin-top: 14px;
+  margin: 0 0 16px;
 }
 
 .advisor-swap-card {
@@ -1231,6 +1538,44 @@
   color: var(--accent);
   font-size: 0.75rem;
   letter-spacing: 0.06em;
+}
+
+.advisor-trade,
+.advisor-trade-action {
+  display: inline-flex;
+  align-items: center;
+}
+
+.advisor-trade {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.advisor-trade-action {
+  gap: 6px;
+  font-size: 0.88rem;
+}
+
+.advisor-trade-icon {
+  display: inline-grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.advisor-trade-icon.sell {
+  color: #fca5a5;
+  background: rgba(248, 113, 113, 0.1);
+}
+
+.advisor-trade-icon.buy {
+  color: #7eebc2;
+  background: rgba(52, 211, 153, 0.1);
 }
 
 .advisor-swap-card p {

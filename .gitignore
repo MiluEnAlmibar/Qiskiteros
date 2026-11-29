@@ -15,6 +15,7 @@ node_modules/
 *.tsbuildinfo
 backend/data/qaoa_cache/
 backend/data/advisor_classical_cache/
+backend/data/advisor_qaoa_cache/
 
 # Browser automation artifacts
 .playwright-cli/
@@ -23,3 +24,4 @@ output/
 # Logs / OS
 *.log
 .DS_Store
+.env

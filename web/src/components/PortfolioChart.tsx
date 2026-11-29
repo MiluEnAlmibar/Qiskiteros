@@ -10,6 +10,8 @@ import {
   YAxis,
 } from 'recharts'
 import type { Portfolio, Point } from '../types'
+import { HelpTip } from './HelpTip'
+import { useLocale } from '../locale'
 
 interface Props {
   timeline: string[]
@@ -49,6 +51,7 @@ function ChartTooltip({
 }
 
 export function PortfolioChart({ timeline, portfolios, step, yDomain }: Props) {
+  const { t } = useLocale()
   const lastIndex = Number.isFinite(step)
     ? Math.max(0, Math.min(Math.floor(step), timeline.length - 1))
     : 0
@@ -65,11 +68,17 @@ export function PortfolioChart({ timeline, portfolios, step, yDomain }: Props) {
     <div className="chart-shell">
       <div className="chart-header">
         <div>
-          <h2>Portfolio value over time</h2>
-          <p className="muted">Base value 100 · monthly steps</p>
+          <h2 className="chart-title">
+            {t('Portfolio value over time')}
+            <HelpTip
+              title={t('Portfolio value over time')}
+              description={t("Each line shows how a portfolio's value changed in the historical proxy data, starting from 100. Past performance is not a forecast.")}
+            />
+          </h2>
+          <p className="muted">{t('Base value 100 · monthly steps')}</p>
         </div>
         <div className="chart-date mono">
-          <span className="muted">As of</span> {timeline[lastIndex]}
+          {timeline[lastIndex]}
         </div>
       </div>
 

@@ -108,7 +108,7 @@ def test_classical_advisor_default_result_is_cached(tmp_path, monkeypatch) -> No
     monkeypatch.setattr(advisor_cache, "CACHE_DIR", tmp_path)
     tickers, mu, cov = get_arrays("msci_top25")
     holdings = tickers[:5]
-    result = advisor_cache.get_cached_or_compute(
+    result, first_cache_hit = advisor_cache.get_cached_or_compute_with_status(
         "msci_top25", tickers, mu, cov, holdings, max_swaps=2, risk_aversion=1.0
     )
 
@@ -121,7 +121,7 @@ def test_classical_advisor_default_result_is_cached(tmp_path, monkeypatch) -> No
         return compute_classical(*args, **kwargs)
 
     monkeypatch.setattr(advisor, "recommend_classical", count_recomputation)
-    cached_result = advisor_cache.get_cached_or_compute(
+    cached_result, second_cache_hit = advisor_cache.get_cached_or_compute_with_status(
         "msci_top25", tickers, mu, cov, holdings, max_swaps=2, risk_aversion=1.0
     )
     advisor_cache.get_cached_or_compute(
@@ -129,4 +129,44 @@ def test_classical_advisor_default_result_is_cached(tmp_path, monkeypatch) -> No
     )
 
     assert cached_result == result
+    assert first_cache_hit is False
+    assert second_cache_hit is True
     assert recomputations == 1
+
+
+def test_qaoa_advisor_result_is_cached_and_invalidated_by_settings(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(advisor_cache, "QAOA_CACHE_DIR", tmp_path)
+    tickers, mu, cov = get_arrays("msci_top25")
+    holdings = tickers[:5]
+    computations = []
+
+    def fake_recommend(tickers, mu, cov, holdings, max_swaps, risk_aversion):
+        computations.append((max_swaps, risk_aversion))
+        return {
+            "algorithm": "qaoa_feasible_swap",
+            "risk_aversion": risk_aversion,
+        }
+
+    monkeypatch.setattr(advisor, "recommend", fake_recommend)
+    result, first_cache_hit = advisor_cache.get_cached_qaoa_or_compute_with_status(
+        "msci_top25", tickers, mu, cov, holdings, max_swaps=2, risk_aversion=1.0
+    )
+    cached_result, second_cache_hit = advisor_cache.get_cached_qaoa_or_compute_with_status(
+        "msci_top25", tickers, mu, cov, holdings, max_swaps=2, risk_aversion=1.0
+    )
+    changed_settings = advisor_cache.get_cached_qaoa_or_compute(
+        "msci_top25", tickers, mu, cov, holdings, max_swaps=2, risk_aversion=1.5
+    )
+    monkeypatch.setattr(advisor, "MAX_ITERATIONS", advisor.MAX_ITERATIONS + 1)
+    changed_qaoa_configuration = advisor_cache.get_cached_qaoa_or_compute(
+        "msci_top25", tickers, mu, cov, holdings, max_swaps=2, risk_aversion=1.0
+    )
+
+    assert cached_result == result
+    assert first_cache_hit is False
+    assert second_cache_hit is True
+    assert changed_settings["risk_aversion"] == 1.5
+    assert changed_qaoa_configuration == result
+    assert computations == [(2, 1.0), (2, 1.5), (2, 1.0)]

@@ -41,6 +41,19 @@ export async function getAdvisorRecommendation(
   return (await response.json()) as AdvisorResponse
 }
 
+export async function askChatbot(question: string): Promise<string | null> {
+  const response = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question }),
+  })
+  if (!response.ok) {
+    throw new Error(await errorMessage(response, 'Chatbot request'))
+  }
+  const body = await response.json() as { answer: string | null }
+  return body.answer
+}
+
 export async function optimizeMarkowitz(
   datasetId: DatasetId = 'synthetic',
 ): Promise<OptimizeResponse | null> {
