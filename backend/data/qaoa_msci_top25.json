@@ -1,0 +1,46 @@
+{
+  "dataset_id": "msci_top25",
+  "fingerprint": "d0c5cc44d87031f5f0c0b70676710d807932961a7af6c013e1b70eae6d0ff49b",
+  "settings": {
+    "n_select": 5,
+    "risk_aversion": 1.0,
+    "weighting": "equal",
+    "selection": "exact",
+    "depth": 1,
+    "shots": 4096,
+    "seed": 42,
+    "starts": 1,
+    "maxiter": 48
+  },
+  "result": {
+    "algorithm": "qaoa",
+    "tickers": [
+      "MSFT",
+      "WMT",
+      "AMZN",
+      "0005.HK",
+      "SAP"
+    ],
+    "weights": {
+      "MSFT": 0.2,
+      "WMT": 0.2,
+      "AMZN": 0.2,
+      "0005.HK": 0.2,
+      "SAP": 0.2
+    },
+    "expected_return": 0.190843,
+    "risk": 0.11453,
+    "sharpe": 1.66632,
+    "utility": 0.177726,
+    "n_select": 5,
+    "selection": "qaoa",
+    "weighting": "equal",
+    "risk_aversion": 1.0,
+    "depth": 1,
+    "shots": 4096,
+    "valid_fraction": 0.0068359375,
+    "approximation_ratio": 0.482953,
+    "probability_optimal": 0.0
+  },
+  "simulation_method": "Qiskit Aer matrix_product_state"
+}

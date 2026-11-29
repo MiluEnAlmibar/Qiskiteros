@@ -1,0 +1,35 @@
+{
+  "dataset_id": "msci_top25",
+  "fingerprint": "d2d3b71bb79ae7a7885e27937d38682bc964dfe545ae5dec026000135c1e995f",
+  "settings": {
+    "n_select": 5,
+    "risk_aversion": 1.0,
+    "weighting": "equal",
+    "selection": "exact"
+  },
+  "result": {
+    "algorithm": "markowitz",
+    "tickers": [
+      "MSFT",
+      "AMZN",
+      "JNJ",
+      "GOOGL",
+      "JPM"
+    ],
+    "weights": {
+      "MSFT": 0.2,
+      "AMZN": 0.2,
+      "JNJ": 0.2,
+      "GOOGL": 0.2,
+      "JPM": 0.2
+    },
+    "expected_return": 0.254243,
+    "risk": 0.131626,
+    "sharpe": 1.93156,
+    "utility": 0.236918,
+    "n_select": 5,
+    "risk_aversion": 1.0,
+    "weighting": "equal",
+    "selection": "exact"
+  }
+}

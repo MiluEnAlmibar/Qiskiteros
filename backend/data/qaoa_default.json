@@ -1,0 +1,45 @@
+{
+  "dataset_id": "synthetic",
+  "fingerprint": "50491376fe28e98561afe6c55a4630e189fc5ade511474c5fcacee4ac296353b",
+  "settings": {
+    "n_select": 5,
+    "risk_aversion": 1.0,
+    "weighting": "equal",
+    "selection": "exact",
+    "depth": 2,
+    "shots": 4096,
+    "seed": 42,
+    "starts": 3,
+    "maxiter": 120
+  },
+  "result": {
+    "algorithm": "qaoa",
+    "tickers": [
+      "AURX",
+      "CRYN",
+      "DLTH",
+      "FLUX",
+      "IVRY"
+    ],
+    "weights": {
+      "AURX": 0.2,
+      "CRYN": 0.2,
+      "DLTH": 0.2,
+      "FLUX": 0.2,
+      "IVRY": 0.2
+    },
+    "expected_return": 0.1238,
+    "risk": 0.196909,
+    "sharpe": 0.628718,
+    "utility": 0.085027,
+    "n_select": 5,
+    "selection": "qaoa",
+    "weighting": "equal",
+    "risk_aversion": 1.0,
+    "depth": 2,
+    "shots": 4096,
+    "valid_fraction": 0.531494140625,
+    "approximation_ratio": 0.539749,
+    "probability_optimal": 0.002197265625
+  }
+}
