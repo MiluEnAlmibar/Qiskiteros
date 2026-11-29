@@ -1,4 +1,5 @@
 import type { Portfolio, SimulationSummary } from '../types'
+import { useLocale } from '../locale'
 
 interface Props {
   portfolios: Portfolio[]
@@ -7,6 +8,7 @@ interface Props {
 }
 
 export function PortfolioCards({ portfolios, summary, step }: Props) {
+  const { t } = useLocale()
   const rankedPortfolios = [...portfolios].sort(
     (a, b) =>
       (b.values[b.values.length - 1] ?? 100) -
@@ -31,23 +33,23 @@ export function PortfolioCards({ portfolios, summary, step }: Props) {
               <div className="card-title">
                 <span className="swatch lg" style={{ background: p.color }} />
                 <div>
-                  <h3>{p.name}</h3>
-                  <p className="muted">{p.description}</p>
+                  <h3>{t(p.name)}</h3>
+                  <p className="muted">{t(p.description)}</p>
                 </div>
               </div>
               <span className="badge mono">
-                #{rank + 1} · {p.n_assets} assets
+                {t('#{rank} · {count} assets', { rank: rank + 1, count: p.n_assets })}
                 {p.sharpe !== undefined ? ` · s ${p.sharpe.toFixed(2)}` : ''}
               </span>
             </header>
 
             <div className="card-metrics">
               <div>
-                <div className="metric-label muted">Value</div>
+                <div className="metric-label muted">{t('Value')}</div>
                 <div className="metric-value mono">{value.toFixed(1)}</div>
               </div>
               <div>
-                <div className="metric-label muted">Return</div>
+                <div className="metric-label muted">{t('Return')}</div>
                 <div className={`metric-value mono ${up ? 'up' : 'down'}`}>
                   {up ? '+' : ''}
                   {ret.toFixed(1)}%
@@ -56,23 +58,23 @@ export function PortfolioCards({ portfolios, summary, step }: Props) {
             </div>
 
             <div className="chips">
-              {p.tickers.map((t) => {
-                const weight = p.weights?.[t]
+              {p.tickers.map((ticker) => {
+                const weight = p.weights?.[ticker]
                 return (
                   <span
                     className={`ticker ${
-                      t === info.best_stock ? 'best' : t === info.worst_stock ? 'worst' : ''
+                      ticker === info.best_stock ? 'best' : ticker === info.worst_stock ? 'worst' : ''
                     }`}
-                    key={t}
+                    key={ticker}
                     title={
-                      t === info.best_stock
-                        ? 'Best performer in this basket'
-                        : t === info.worst_stock
-                          ? 'Weakest performer in this basket'
-                          : t
+                      ticker === info.best_stock
+                        ? t('Best performer in this basket')
+                        : ticker === info.worst_stock
+                          ? t('Weakest performer in this basket')
+                          : ticker
                     }
                   >
-                    {t}
+                    {ticker}
                     {weight !== undefined ? ` ${Math.round(weight * 100)}%` : ''}
                   </span>
                 )
@@ -82,11 +84,16 @@ export function PortfolioCards({ portfolios, summary, step }: Props) {
             <footer className="card-foot muted">
               {p.approximation_ratio !== undefined && p.valid_fraction !== undefined ? (
                 <>
-                  Mean feasible ratio {p.approximation_ratio.toFixed(2)} ·{' '}
-                  {(p.valid_fraction * 100).toFixed(1)}% feasible shots
+                  {t('Mean feasible ratio {ratio} · {percent}% feasible shots', {
+                    ratio: p.approximation_ratio.toFixed(2),
+                    percent: (p.valid_fraction * 100).toFixed(1),
+                  })}
                 </>
               ) : (
-                `${info.best_stock} leads · ${info.worst_stock} lags at horizon`
+                t('{best} leads · {worst} lags at horizon', {
+                  best: info.best_stock,
+                  worst: info.worst_stock,
+                })
               )}
             </footer>
           </article>

@@ -130,8 +130,17 @@ class AdvisorPlan(BaseModel):
 class AdvisorResponse(BaseModel):
     qaoa: AdvisorPlan
     classical: AdvisorPlan
+    cache_hit: bool
 
 
 class HealthResponse(BaseModel):
     status: str
     version: str
+
+
+class ChatRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=4000)
+
+
+class ChatResponse(BaseModel):
+    answer: str | None

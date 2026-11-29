@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { CorrelationSummary, StockMeta } from '../types'
+import { useLocale } from '../locale'
 
 interface Props {
   stock: StockMeta
@@ -10,6 +11,7 @@ interface Props {
 }
 
 const RISK_MAX = 0.36
+const RETURN_MAX = 0.36
 const LOGO_DOMAINS: Record<string, string> = {
   AAPL: 'apple.com',
   XOM: 'exxonmobil.com',
@@ -39,10 +41,12 @@ const LOGO_DOMAINS: Record<string, string> = {
 }
 
 export function StockCard({ stock, corr, selected, basketCorr, onToggle }: Props) {
+  const { t } = useLocale()
   const [logoUnavailable, setLogoUnavailable] = useState(false)
   const riskPct = Math.round(stock.risk * 1000) / 10
   const retPct = Math.round(stock.expected_return * 1000) / 10
   const riskWidth = Math.min(100, (stock.risk / RISK_MAX) * 100)
+  const returnWidth = Math.min(100, (Math.abs(stock.expected_return) / RETURN_MAX) * 100)
   const logoDomain = LOGO_DOMAINS[stock.ticker]
   const logoUrl = logoDomain
     ? `https://www.google.com/s2/favicons?domain=${logoDomain}&sz=128`
@@ -71,7 +75,7 @@ export function StockCard({ stock, corr, selected, basketCorr, onToggle }: Props
           </div>
           <div>
             <div className="stock-ticker mono">{stock.ticker}</div>
-            <div className="stock-name">{stock.company}</div>
+            <div className="stock-name"><span>{stock.company}</span></div>
           </div>
         </div>
         <span className={`select-mark ${selected ? 'on' : ''}`} aria-hidden>
@@ -79,11 +83,11 @@ export function StockCard({ stock, corr, selected, basketCorr, onToggle }: Props
         </span>
       </div>
 
-      <div className="stock-sector">{stock.sector}</div>
+      <div className="stock-sector">{t(stock.sector)}</div>
 
       <div className="stock-metrics">
         <div className="stock-metric">
-          <div className="metric-label muted">Risk</div>
+          <div className="metric-label muted">{t('Risk')}</div>
           <div className="risk-row">
             <div className="risk-bar" aria-hidden>
               <div className="risk-fill" style={{ width: `${riskWidth}%` }} />
@@ -92,21 +96,31 @@ export function StockCard({ stock, corr, selected, basketCorr, onToggle }: Props
           </div>
         </div>
         <div className="stock-metric">
-          <div className="metric-label muted">Exp. return</div>
-          <div className="mono ret-val">+{retPct.toFixed(1)}%</div>
+          <div className="metric-label muted">{t('Exp. return')}</div>
+          <div className="return-row">
+            <div className="return-bar" aria-hidden>
+              <div
+                className={`return-fill${stock.expected_return < 0 ? ' negative' : ''}`}
+                style={{ width: `${returnWidth}%` }}
+              />
+            </div>
+            <span className={`mono ret-val${stock.expected_return < 0 ? ' negative' : ''}`}>
+              {retPct > 0 ? '+' : ''}{retPct.toFixed(1)}%
+            </span>
+          </div>
         </div>
       </div>
 
       <div className="stock-corr">
-        <div className="metric-label muted">Correlations</div>
+        <div className="metric-label muted">{t('Correlations')}</div>
         <div className="corr-row mono">
           <span>avg {corr.avg.toFixed(2)}</span>
           <span className="corr-sep">·</span>
-          <span className="corr-high" title={`Most correlated: ${corr.max_ticker}`}>
+          <span className="corr-high" title={t('Most correlated: {ticker}', { ticker: corr.max_ticker })}>
             ↑ {corr.max_ticker} {corr.max_corr.toFixed(2)}
           </span>
           <span className="corr-sep">·</span>
-          <span className="corr-low" title={`Least correlated: ${corr.min_ticker}`}>
+          <span className="corr-low" title={t('Least correlated: {ticker}', { ticker: corr.min_ticker })}>
             ↓ {corr.min_ticker} {corr.min_corr.toFixed(2)}
           </span>
         </div>
@@ -114,7 +128,7 @@ export function StockCard({ stock, corr, selected, basketCorr, onToggle }: Props
 
       {basketCorr !== null && (
         <div className={`basket-corr mono ${basketCorr > 0.65 ? 'warn' : basketCorr < 0.35 ? 'good' : ''}`}>
-          corr with your basket: {basketCorr.toFixed(2)}
+          {t('corr with your basket: {value}', { value: basketCorr.toFixed(2) })}
         </div>
       )}
     </button>

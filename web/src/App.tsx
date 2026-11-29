@@ -13,6 +13,8 @@ import { PortfolioChart } from './components/PortfolioChart'
 import { Controls } from './components/Controls'
 import { PortfolioCards } from './components/PortfolioCards'
 import { AdvisorPage } from './components/AdvisorPage'
+import { ChatbotProvider } from './components/Chatbot'
+import { LocaleProvider, useLocale } from './locale'
 import './App.css'
 
 const DATASET_ID = 'msci_top25'
@@ -64,6 +66,7 @@ function summarize(data: Simulation, portfolios: Portfolio[]) {
 }
 
 function ChartPage() {
+  const { t } = useLocale()
   const [view, setView] = useState<'select' | 'sim'>('select')
   const [userPicks, setUserPicks] = useState<string[]>([])
   const [markowitz, setMarkowitz] = useState<OptimizeResponse | null>(null)
@@ -97,8 +100,8 @@ function ChartPage() {
       if (p.id === 'user') {
         return {
           ...p,
-          name: 'Your Picks',
-          description: 'Your hand-picked basket',
+          name: t('Your Picks'),
+          description: t('Your hand-picked basket'),
           tickers: userPicks,
           n_assets: userPicks.length,
           values: equalWeightedValues(data, userPicks),
@@ -107,7 +110,7 @@ function ChartPage() {
       if (p.id === 'classical' && markowitz) {
         return {
           ...p,
-          description: 'Markowitz selection · five stocks · 20% each',
+          description: t('Markowitz selection · five stocks · 20% each'),
           tickers: markowitz.tickers,
           weights: markowitz.weights,
           sharpe: markowitz.sharpe,
@@ -119,8 +122,8 @@ function ChartPage() {
         if (!qaoa) {
           return {
             ...p,
-            name: qaoaError ? 'QAOA unavailable' : 'QAOA (loading)',
-            description: qaoaError ?? 'Loading the precomputed Qiskit result',
+            name: qaoaError ? t('QAOA unavailable') : t('QAOA (loading)'),
+            description: qaoaError ? t(qaoaError) : t('Loading the precomputed Qiskit result'),
             tickers: [],
             n_assets: 0,
             values: Array.from({ length: data.timeline.length }, () => 100),
@@ -128,7 +131,7 @@ function ChartPage() {
         }
         return {
           ...p,
-          description: `Qiskit QAOA · depth ${qaoa.depth} · 20% each`,
+          description: t('Qiskit QAOA · depth {depth} · 20% each', { depth: qaoa.depth }),
           tickers: qaoa.tickers,
           weights: qaoa.weights,
           sharpe: qaoa.sharpe,
@@ -140,7 +143,7 @@ function ChartPage() {
       }
       return p
     })
-  }, [data, userPicks, markowitz, qaoa, qaoaError])
+  }, [data, userPicks, markowitz, qaoa, qaoaError, t])
 
   const summary = useMemo(() => summarize(data, portfolios), [data, portfolios])
 
@@ -172,59 +175,65 @@ function ChartPage() {
           }}
         />
         <footer className="footer muted">
-          'Historical adjusted-close proxy in local listing currencies; not investment advice.'
+          {t('Historical adjusted-close proxy in local listing currencies; not investment advice.')}
         </footer>
       </div>
     )
   }
 
   const currentLabel = data.timeline[Math.min(Math.floor(step), maxStep)]
-  const classicalLabel = markowitz ? 'Markowitz (precomputed)' : 'Mean-Variance'
-  const qaoaSimulator = 'Qiskit Aer matrix-product-state simulator'
+  const classicalLabel = markowitz ? t('Markowitz (precomputed)') : t('Mean-Variance')
+  const qaoaSimulator = t('Qiskit Aer matrix-product-state simulator')
 
   return (
     <div className="app">
       <header className="hero">
-        <div className="hero-kicker mono">Quantum Optimization · Stock Picking</div>
-        <h1>Portfolio growth simulator</h1>
+        <div className="hero-kicker mono">{t('Quantum Optimization · Stock Picking')}</div>
+        <h1>{t('Portfolio growth simulator')}</h1>
         <p className="hero-sub">
-          Your {userPicks.length}-stock basket against {classicalLabel}, QAOA, and the
-          total market over {periodLabel}.
-          The QAOA basket is precomputed using the {qaoaSimulator}.
+          {t(
+            'Your {count}-stock basket against {classical}, QAOA, and the total market over {period}. The QAOA basket is precomputed using the {simulator}.',
+            {
+              count: userPicks.length,
+              classical: classicalLabel,
+              period: periodLabel,
+              simulator: qaoaSimulator,
+            },
+          )}
         </p>
         <div className="hero-stats">
           <div className="stat">
-            <span className="stat-label muted">Your picks</span>
-            <span className="stat-value mono">{userPicks.length} stocks</span>
+            <span className="stat-label muted">{t('Your picks')}</span>
+            <span className="stat-value mono">{t('{count} stocks', { count: userPicks.length })}</span>
           </div>
           <div className="stat">
-            <span className="stat-label muted">Period</span>
+            <span className="stat-label muted">{t('Period')}</span>
             <span className="stat-value mono">{periodLabel}</span>
           </div>
           <div className="stat">
-            <span className="stat-label muted">Model</span>
+            <span className="stat-label muted">{t('Model')}</span>
             <span className="stat-value mono">{data.metadata.model}</span>
           </div>
           <div className="stat">
-            <span className="stat-label muted">Markowitz</span>
+            <span className="stat-label muted">{t('Markowitz')}</span>
             <span className="stat-value mono">
-              {markowitz ? `Sharpe ${markowitz.sharpe.toFixed(2)}` : 'offline'}
+              {markowitz ? `${t('Sharpe')} ${markowitz.sharpe.toFixed(2)}` : t('offline')}
             </span>
           </div>
           <div className="stat">
-            <span className="stat-label muted">QAOA</span>
+            <span className="stat-label muted">{t('QAOA')}</span>
             <span className="stat-value mono">
               {qaoa
-                ? `Mean ratio ${qaoa.approximation_ratio.toFixed(2)}`
+                ? t('Mean ratio {value}', { value: qaoa.approximation_ratio.toFixed(2) })
                 : qaoaError
-                  ? 'offline'
-                  : 'loading'}
+                  ? t('offline')
+                  : t('loading')}
             </span>
           </div>
         </div>
         <div className="hero-actions">
           <button type="button" className="btn" onClick={() => setView('select')}>
-            ← Change picks
+            {t('← Change picks')}
           </button>
           <div className="pick-list mono">
             {userPicks.map((t) => (
@@ -259,11 +268,9 @@ function ChartPage() {
 
         <section>
           <div className="section-head">
-            <h2>Selection strategies</h2>
+            <h2>{t('Selection strategies')}</h2>
             <p className="muted">
-              Markowitz and QAOA each select five stocks at 20% apiece. Values update with
-              the playback cursor. Highlighted tickers show each basket's best and worst
-              performers at the horizon; results are ordered by final value, highest first.
+              {t("Markowitz and QAOA each select five stocks at 20% apiece. Values update with the playback cursor. Highlighted tickers show each basket's best and worst performers at the horizon; results are ordered by final value, highest first.")}
             </p>
           </div>
           <PortfolioCards portfolios={portfolios} summary={summary} step={step} />
@@ -271,15 +278,14 @@ function ChartPage() {
       </main>
 
       <footer className="footer muted">
-        Historical proxy data — not investment advice. Optimizer estimates use the same
-        period shown (in-sample); prices remain in local listing currencies.{' '}
-        {data.metadata.weighting}
+        {t('Historical proxy data — not investment advice. Optimizer estimates use the same period shown (in-sample); prices remain in local listing currencies.')} {data.metadata.weighting}
       </footer>
     </div>
   )
 }
 
-function App() {
+function AppContent() {
+  const { language, setLanguage, t } = useLocale()
   const pathname = window.location.pathname
   const page = pathname === '/chart' ? 'chart' : 'advisor'
 
@@ -290,20 +296,52 @@ function App() {
   }, [pathname])
 
   return (
-    <>
+    <ChatbotProvider>
       <header className="product-nav">
         <a className="product-brand mono" href="/advisor">Quantum Portfolio</a>
-        <nav aria-label="Products">
-          <a href="/advisor" aria-current={page === 'advisor' ? 'page' : undefined}>
-            Advisor
-          </a>
-          <a href="/chart" aria-current={page === 'chart' ? 'page' : undefined}>
-            Growth chart
-          </a>
-        </nav>
+        <div className="language-toggle" role="group" aria-label={t('Language')}>
+          <button
+            type="button"
+            aria-label={t('English language')}
+            aria-pressed={language === 'en'}
+            onClick={() => setLanguage('en')}
+          >
+            EN
+          </button>
+          <span aria-hidden="true">|</span>
+          <button
+            type="button"
+            aria-label={t('Spanish language')}
+            aria-pressed={language === 'es'}
+            onClick={() => setLanguage('es')}
+          >
+            ES
+          </button>
+          <span aria-hidden="true">|</span>
+          <button
+            type="button"
+            aria-label={t('French language')}
+            aria-pressed={language === 'fr'}
+            onClick={() => setLanguage('fr')}
+          >
+            FR
+          </button>
+        </div>
       </header>
       {page === 'chart' ? <ChartPage /> : <AdvisorPage />}
-    </>
+      <footer className="footer muted global-disclaimer">
+        {t('This tool is for educational purposes only and does not constitute investment advice.')} {' '}
+        {t('Past performance does not guarantee future results.')}
+      </footer>
+    </ChatbotProvider>
+  )
+}
+
+function App() {
+  return (
+    <LocaleProvider>
+      <AppContent />
+    </LocaleProvider>
   )
 }
 

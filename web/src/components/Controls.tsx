@@ -1,3 +1,5 @@
+import { useLocale } from '../locale'
+
 interface Props {
   playing: boolean
   step: number
@@ -23,6 +25,7 @@ export function Controls({
   onSpeedChange,
   currentLabel,
 }: Props) {
+  const { t } = useLocale()
   const progress = maxStep <= 0 || !Number.isFinite(step)
     ? 0
     : Math.max(0, Math.min(100, (step / maxStep) * 100))
@@ -33,17 +36,17 @@ export function Controls({
         <button className="btn btn-primary" onClick={onToggle} type="button">
           {playing ? (
             <>
-              <span className="icon">❚❚</span> Pause
+              <span className="icon">❚❚</span> {t('Pause')}
             </>
           ) : (
             <>
               <span className="icon">{step >= maxStep ? '↺' : '▶'}</span>{' '}
-              {step >= maxStep ? 'Replay' : 'Play'}
+              {t(step >= maxStep ? 'Replay' : 'Play')}
             </>
           )}
         </button>
         <button className="btn" onClick={onReset} type="button">
-          <span className="icon">↺</span> Reset
+          <span className="icon">↺</span> {t('Reset')}
         </button>
       </div>
 
@@ -55,7 +58,7 @@ export function Controls({
           step={1}
           value={Math.round(step)}
           onChange={(e) => onSeek(Number(e.target.value))}
-          aria-label="Timeline scrubber"
+          aria-label={t('Timeline scrubber')}
           style={{ ['--progress' as string]: `${progress}%` }}
         />
         <div className="scrubber-meta">
@@ -67,7 +70,7 @@ export function Controls({
       </div>
 
       <div className="speed">
-        <span className="muted">Speed</span>
+        <span className="muted">{t('Speed')}</span>
         <div className="speed-options">
           {SPEEDS.map((s) => (
             <button

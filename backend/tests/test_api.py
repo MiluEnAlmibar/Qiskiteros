@@ -16,6 +16,21 @@ def test_health() -> None:
     assert response.json()["status"] == "ok"
 
 
+def test_chat_endpoint_returns_local_fallback_signal(monkeypatch) -> None:
+    monkeypatch.delenv("OPENAI_KEY", raising=False)
+
+    response = client.post("/api/chat", json={"question": "Explain QAOA"})
+
+    assert response.status_code == 200
+    assert response.json() == {"answer": None}
+
+
+def test_chat_endpoint_rejects_empty_question() -> None:
+    response = client.post("/api/chat", json={"question": "   "})
+
+    assert response.status_code == 422
+
+
 def test_universe() -> None:
     response = client.get("/api/universe")
     assert response.status_code == 200
@@ -229,6 +244,7 @@ def test_advisor_returns_equal_weight_swap_recommendations(
     monkeypatch, tmp_path
 ) -> None:
     monkeypatch.setattr("app.main.advisor_cache.CACHE_DIR", tmp_path)
+    monkeypatch.setattr("app.main.advisor_cache.QAOA_CACHE_DIR", tmp_path)
     received_settings = []
 
     def fake_plan(tickers, mu, cov, holdings, max_swaps, risk_aversion):
@@ -299,6 +315,19 @@ def test_advisor_returns_equal_weight_swap_recommendations(
     assert body["qaoa"]["max_swaps"] == body["classical"]["max_swaps"] == 3
     assert body["qaoa"]["swaps"][0]["sell_ticker"] == "XOM"
     assert body["classical"]["swaps"][0]["buy_ticker"] == "MSFT"
+    assert body["cache_hit"] is False
+
+    cached_response = client.post(
+        "/api/advisor",
+        json={
+            "dataset_id": "msci_top10",
+            "holdings": ["XOM", "AAPL"],
+            "max_swaps": 3,
+            "risk_aversion": 2.5,
+        },
+    )
+    assert cached_response.status_code == 200
+    assert cached_response.json()["cache_hit"] is True
     assert received_settings == [(3, 2.5), (3, 2.5)]
 
 
