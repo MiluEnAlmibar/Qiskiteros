@@ -11,6 +11,9 @@ C. ``run_warm``     warm-start QAOA (Egger, Marecek & Woerner, Quantum 5, 479, 2
                     rotated to match it. Uses the penalty, like A.
 D. ``xy_state``     with fixed angles: angles of B learned on training instances and
                     reused on new instances without optimising (parameter transfer).
+E. ``warm=True``    B / D started from the continuous relaxation projected onto the
+                    feasible portfolios (``Problem.warm_init``) instead of the Dicke state:
+                    warm start AND 100 % feasible samples.
 
 Why B scales. Restricted to the C(n, K) feasible portfolios, the complete-graph XY
 mixer sum_{i<j} (X_i X_j + Y_i Y_j) / 2 is the adjacency matrix of the Johnson graph
@@ -95,6 +98,15 @@ class Problem:
             self._M = sparse.csr_matrix((np.ones(len(rows)), (rows, cols)), shape=(self.d, self.d))
         return self._M
 
+    def warm_init(self, eps=0.25):
+        """Warm start inside the feasible subspace: the product state prod_i Ry(t_i)|0> of
+        method C projected onto the weight-K portfolios and renormalised, i.e. amplitude of
+        portfolio x  ~  sqrt(prod_i c_i^x_i (1 - c_i)^(1 - x_i)), c = relaxation clipped to [eps, 1-eps]."""
+        c = np.clip(np.asarray(self.inst["relaxation"]["x"], float), eps, 1 - eps)
+        logw = self.X @ np.log(c) + (1 - self.X) @ np.log(1 - c)
+        amp = np.exp(0.5 * (logw - logw.max()))
+        return amp / np.linalg.norm(amp)
+
     @property
     def n_eigs(self):
         return min(self.K, self.n - self.K) + 1
@@ -134,10 +146,11 @@ def krylov_expm(M, psi, beta, m):
 # --------------------------------------------------------------------------- #
 # States
 # --------------------------------------------------------------------------- #
-def xy_state(P, theta):
-    """B / D: Dicke state, then p layers of [cost phase on standardised f, XY mixer]."""
+def xy_state(P, theta, warm=False):
+    """B / D (warm=False): Dicke state; E (warm=True): relaxation projected onto the feasible
+    portfolios. Then p layers of [cost phase on standardised f, XY mixer]."""
     p = len(theta) // 2
-    psi = np.full(P.d, P.d ** -0.5, dtype=complex)
+    psi = P.warm_init().astype(complex) if warm else np.full(P.d, P.d ** -0.5, dtype=complex)
     for g, b in zip(theta[:p], theta[p:]):
         psi = P.mix(psi * np.exp(-1j * g * P.fn), b)
     return psi
@@ -216,18 +229,19 @@ def _with_probs(thetas, probs_fn):
     return out
 
 
-def run_xy(P, ps=range(0, 5), n_starts=3, maxiter=400, seed=0):
-    """B: optimise <f> over XY-QAOA angles. Returns {p: (theta, probs over feasible)}."""
-    energy = lambda th: float(np.abs(xy_state(P, th)) ** 2 @ P.fn)
+def run_xy(P, ps=range(0, 5), n_starts=3, maxiter=400, seed=0, warm=False):
+    """B (or E with warm=True): optimise <f> over XY-QAOA angles on this instance.
+    Returns {p: (theta, probs over feasible)} with ``.nfev``."""
+    energy = lambda th: float(np.abs(xy_state(P, th, warm)) ** 2 @ P.fn)
     thetas = _ladder(energy, ps, np.pi / np.ptp(P.fn), n_starts, maxiter, seed)
-    return _with_probs(thetas, lambda th: np.abs(xy_state(P, th)) ** 2)
+    return _with_probs(thetas, lambda th: np.abs(xy_state(P, th, warm)) ** 2)
 
 
-def train_xy(problems, ps=range(0, 5), n_starts=3, maxiter=400, seed=0):
+def train_xy(problems, ps=range(0, 5), n_starts=3, maxiter=400, seed=0, warm=False):
     """D: ONE set of XY-QAOA angles minimising the mean standardised energy over several
     (training) instances. Returns {p: theta} (``.nfev`` counts mean-energy evaluations,
     each of which runs the circuit once per training instance); use with ``xy_state``."""
-    energy = lambda th: float(np.mean([np.abs(xy_state(P, th)) ** 2 @ P.fn for P in problems]))
+    energy = lambda th: float(np.mean([np.abs(xy_state(P, th, warm)) ** 2 @ P.fn for P in problems]))
     g_scale = np.pi / np.mean([np.ptp(P.fn) for P in problems])
     return _ladder(energy, ps, g_scale, n_starts, maxiter, seed)
 
