@@ -11,6 +11,7 @@ from app import (
     __version__,
     advisor,
     advisor_cache,
+    chatbot,
     markowitz,
     markowitz_cache,
     qaoa,
@@ -20,6 +21,8 @@ from app.schemas import (
     AdvisorPlan,
     AdvisorRequest,
     AdvisorResponse,
+    ChatRequest,
+    ChatResponse,
     DatasetId,
     HealthResponse,
     MarkowitzRequest,
@@ -50,6 +53,14 @@ def health() -> HealthResponse:
     return HealthResponse(status="ok", version=__version__)
 
 
+@app.post("/api/chat", response_model=ChatResponse)
+def ask_chatbot(request: ChatRequest) -> ChatResponse:
+    question = request.question.strip()
+    if not question:
+        raise HTTPException(status_code=422, detail="Question cannot be empty.")
+    return ChatResponse(answer=chatbot.answer_question(question))
+
+
 @app.get("/api/universe", response_model=UniverseResponse)
 def get_universe(dataset_id: DatasetId = "synthetic") -> UniverseResponse:
     tickers, mu, cov = universe.get_arrays(dataset_id)
@@ -76,15 +87,16 @@ def get_universe(dataset_id: DatasetId = "synthetic") -> UniverseResponse:
 def optimize_advisor(request: AdvisorRequest) -> AdvisorResponse:
     tickers, mu, cov = universe.get_arrays(request.dataset_id)
     try:
-        qaoa_result = advisor.recommend(
-            tickers,
-            mu,
-            cov,
+        qaoa_result, qaoa_cache_hit = advisor_cache.get_cached_qaoa_or_compute_with_status(
+            request.dataset_id,
+            tickers=tickers,
+            mu=mu,
+            cov=cov,
             holdings=request.holdings,
             max_swaps=request.max_swaps,
             risk_aversion=request.risk_aversion,
         )
-        classical_result = advisor_cache.get_cached_or_compute(
+        classical_result, classical_cache_hit = advisor_cache.get_cached_or_compute_with_status(
             request.dataset_id,
             tickers,
             mu,
@@ -100,11 +112,12 @@ def optimize_advisor(request: AdvisorRequest) -> AdvisorResponse:
     except OSError as exc:
         raise HTTPException(
             status_code=503,
-            detail=f"Unable to save classical Advisor cache: {exc}",
+            detail=f"Unable to save Advisor cache: {exc}",
         ) from exc
     return AdvisorResponse(
         qaoa=AdvisorPlan.model_validate(qaoa_result),
         classical=AdvisorPlan.model_validate(classical_result),
+        cache_hit=qaoa_cache_hit and classical_cache_hit,
     )
 
 

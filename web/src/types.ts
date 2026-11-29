@@ -64,7 +64,7 @@ export interface Simulation {
 
 export interface Point {
   label: string
-  [portfolioId: string]: string | number
+  [portfolioId: string]: string | number | null
 }
 
 export interface OptimizeResponse {
@@ -122,6 +122,7 @@ export interface AdvisorPlan {
 export interface AdvisorResponse {
   qaoa: AdvisorPlan
   classical: AdvisorPlan
+  cache_hit: boolean
 }
 
 export interface QAOAResponse extends OptimizeResponse {
