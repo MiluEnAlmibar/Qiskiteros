@@ -1,6 +1,10 @@
 """Quantum machine learning route (Intermediate level): a feasible-by-construction
 quantum generative model (Born machine) for budget-constrained portfolio selection.
 
+Used by ``notebooks/intermediate_qml_born.ipynb`` on the same real-data instances
+(``portfolio_data_yfinance``, level "intermediate") and with the same metrics
+(``portfolio_intermediate.metrics``) as the QAOA Intermediate notebook.
+
 Model
 -----
 A parametrised circuit that **preserves Hamming weight**, so every sample has exactly
@@ -70,6 +74,8 @@ class FeasibleSpace:
         Xf = self.X.astype(float)
         self.f = q * np.einsum("bi,ij,bj->b", Xf, S, Xf) - Xf @ mu
         self.ratio = approximation_ratio(self.f, inst)
+        # Standardised cost (as in portfolio_intermediate): comparable across instances.
+        self.fn = (self.f - self.f.mean()) / self.f.std()
         self.iopt = int(np.argmin(self.f))
         assert sorted(np.flatnonzero(self.X[self.iopt]).tolist()) == inst["optimal"]["selected"]
         self.f_order = np.argsort(self.f)
@@ -286,6 +292,28 @@ def train_restarts(gen, restarts=4, seed=0, **kw):
     return {**best, "runs": runs}
 
 
+def train_joint(gen, spaces, alpha=(0.01, 1.0), steps=600, lr=0.05, scale=1.0, seed=0):
+    """ONE set of angles minimising the mean standardised CVaR over several instances.
+
+    All instances must have the same n and K, so the circuit (and its state) is the
+    same for all of them; only the costs differ. Used for the parameter-transfer test.
+    """
+    rng = np.random.default_rng(seed)
+    th = init_params(gen, scale, rng)
+    m, v = np.zeros_like(th), np.zeros_like(th)
+    for t in range(1, steps + 1):
+        a = alpha_schedule(alpha, t - 1, steps)
+        psi = gen.state(th)
+        p = np.abs(psi) ** 2
+        w = np.mean([cvar(p, sp.fn, a, sp.f_order)[1] for sp in spaces], axis=0)
+        g = gen.grad_linear(th, w, psi)
+        m = 0.9 * m + 0.1 * g
+        v = 0.999 * v + 0.001 * g * g
+        th = th - lr * (m / (1 - 0.9**t)) / (np.sqrt(v / (1 - 0.999**t)) + 1e-8)
+    p = gen.probs(th)
+    return {"theta": th, "energy": float(np.mean([p @ sp.fn for sp in spaces]))}
+
+
 def train_spsa(gen, alpha=(0.01, 1.0), iters=500, shots=256, a=None, c=0.1, scale=1.0, seed=0,
                theta0=None, log_every=10, A=None):
     """SPSA on CVaR estimated from ``shots`` samples per circuit (2 circuits / iter).
@@ -372,9 +400,100 @@ def check_against_qiskit(inst, layers=2, seed=0):
             assert abs(num - g[k]) < 1e-6, (k, num, g[k])
 
 
-if __name__ == "__main__":
-    from quantum.portfolio_data import INTERMEDIATE_PATH, load_instances
+# --------------------------------------------------------------------------- #
+# Experiments of the notebook (cached, run in parallel)
+# --------------------------------------------------------------------------- #
+from pathlib import Path
 
-    for inst in load_instances(INTERMEDIATE_PATH).values():
+RUNS_PATH = Path(__file__).resolve().parents[2] / "results" / "born_runs.json"
+STARTS, STEPS = 3, 600          # random initialisations per depth, Adam steps per run
+SPSA_ITERS, SPSA_SHOTS = 2000, 1000   # 2 circuits/iter: ~ the circuit budget of QAOA B
+
+
+def depths(n):
+    return [1, 2, 4, n // 2, n]
+
+
+def _exact_task(args):
+    name, L, seed = args
+    from quantum.portfolio_data_yfinance import load_split
+
+    gen = HWPGenerator(FeasibleSpace(load_split("intermediate")[name]), L)
+    r = train_exact(gen, steps=STEPS, seed=seed)
+    return {"kind": "exact", "instance": name, "L": L, "seed": seed,
+            "theta": r["theta"].tolist(), "energy": r["energy"]}
+
+
+def _spsa_task(args):
+    name, seed = args
+    from quantum.portfolio_data_yfinance import load_split
+
+    sp = FeasibleSpace(load_split("intermediate")[name])
+    gen = HWPGenerator(sp, sp.n)
+    r = train_spsa(gen, iters=SPSA_ITERS, shots=SPSA_SHOTS, c=0.2, seed=seed)
+    return {"kind": "spsa", "instance": name, "L": sp.n, "seed": seed,
+            "theta": np.asarray(r["theta"]).tolist(), "energy": float(gen.probs(r["theta"]) @ sp.f),
+            "circuits": 2 * SPSA_ITERS + 20}
+
+
+def _transfer_task(args):
+    test_name, train_names, seed = args
+    from quantum.portfolio_data_yfinance import load_split
+
+    data = load_split("intermediate")
+    spaces = [FeasibleSpace(data[k]) for k in train_names]
+    gen = HWPGenerator(spaces[0], spaces[0].n)
+    r = train_joint(gen, spaces, steps=STEPS, seed=seed)
+    return {"kind": "transfer", "instance": test_name, "train": train_names, "L": gen.layers,
+            "seed": seed, "theta": r["theta"].tolist(), "energy": r["energy"]}
+
+
+def transfer_pairs(data):
+    """For each test instance, the train instances with the same n and K (if any)."""
+    out = {}
+    for name, inst in sorted(data.items()):
+        if inst["split"] != "test":
+            continue
+        same = sorted(k for k, v in data.items() if v["split"] == "train"
+                      and (v["n_assets"], v["budget"]) == (inst["n_assets"], inst["budget"]))
+        if same:
+            out[name] = same
+    return out
+
+
+def run_experiments(path=RUNS_PATH, processes=15):
+    """Train everything the notebook needs and cache it (about 10 min on 16 cores)."""
+    import json
+    from multiprocessing import Pool
+
+    from quantum.portfolio_data_yfinance import load_split
+
+    data = load_split("intermediate")
+    test = sorted(k for k, v in data.items() if v["split"] == "test")
+    exact = [(k, L, s) for k in test for L in depths(data[k]["n_assets"]) for s in range(STARTS)]
+    exact.sort(key=lambda t: -comb_size(data[t[0]]) * t[1])      # longest first
+    spsa = [(k, s) for k in test for s in range(STARTS)]
+    transfer = [(k, tr, s) for k, tr in transfer_pairs(data).items() for s in range(STARTS)]
+    with Pool(processes) as pool:
+        runs = pool.map(_exact_task, exact, chunksize=1)
+        runs += pool.map(_spsa_task, spsa, chunksize=1)
+        runs += pool.map(_transfer_task, transfer, chunksize=1)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"config": {"STARTS": STARTS, "STEPS": STEPS, "SPSA_ITERS": SPSA_ITERS,
+                                           "SPSA_SHOTS": SPSA_SHOTS}, "runs": runs}))
+    print(f"Wrote {path} ({len(runs)} runs)")
+
+
+def comb_size(inst):
+    from math import comb
+
+    return comb(inst["n_assets"], inst["budget"])
+
+
+if __name__ == "__main__":
+    from quantum.portfolio_data_yfinance import load_split
+
+    for name, inst in sorted(load_split("intermediate", "test").items()):
         check_against_qiskit(inst)
-        print(f"{inst['name']}: HWP simulator and gradients match Qiskit")
+        print(f"{name}: HWP simulator and gradients match Qiskit")
+    run_experiments()
