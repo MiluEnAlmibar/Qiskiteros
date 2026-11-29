@@ -57,9 +57,11 @@ export function PortfolioChart({ timeline, portfolios, step, yDomain }: Props) {
     : 0
 
   const data = useMemo<Point[]>(() => {
-    return timeline.slice(0, lastIndex + 1).map((label, idx) => {
+    return timeline.map((label, idx) => {
       const point: Point = { label }
-      for (const p of portfolios) point[p.id] = p.values[idx]
+      for (const p of portfolios) {
+        point[p.id] = idx <= lastIndex ? p.values[idx] : null
+      }
       return point
     })
   }, [timeline, portfolios, lastIndex])

@@ -64,7 +64,7 @@ export interface Simulation {
 
 export interface Point {
   label: string
-  [portfolioId: string]: string | number
+  [portfolioId: string]: string | number | null
 }
 
 export interface OptimizeResponse {

@@ -7,10 +7,10 @@ function clampStep(value: number, maxStep: number): number {
   return Math.max(0, Math.min(maxStep, value))
 }
 
-export function usePlayback(maxStep: number) {
+export function usePlayback(maxStep: number, initialSpeed = 1) {
   const [step, setStep] = useState(0)
   const [playing, setPlaying] = useState(false)
-  const [speed, setSpeed] = useState(1)
+  const [speed, setSpeed] = useState(initialSpeed)
   const stepRef = useRef(0)
 
   useEffect(() => {

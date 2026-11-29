@@ -128,10 +128,8 @@ const spanish: Record<string, string> = {
   'Suggested changes': 'Cambios sugeridos',
   'Each card shows the swaps suggested by that method. These are historical model estimates, not predictions or investment advice.':
     'Cada tarjeta muestra los cambios que propone ese método. Son estimaciones basadas en datos históricos, no predicciones ni asesoramiento financiero.',
-  'Qiskit constrained QAOA': 'QAOA restringido de Qiskit',
-  'Quantum sampling in the valid one-swap subspace': 'Muestreo cuántico en el subespacio válido de un cambio',
-  'Classical exact local search': 'Búsqueda local clásica exacta',
-  'Enumerates every valid one-swap candidate at each step': 'Evalúa cada cambio válido en cada paso',
+  'Qiskit constrained QAOA': 'Algoritmo QAOA',
+  'Classical exact local search': 'Búsqueda clásica',
   'Expected return': 'Rendimiento esperado',
   'An estimate based on average returns in the selected dataset. It is not a promised outcome.':
     'Estimación basada en el rendimiento medio del conjunto de datos seleccionado. No es un resultado garantizado.',
@@ -342,9 +340,7 @@ const french: Record<string, string> = {
   'Each card shows the swaps suggested by that method. These are historical model estimates, not predictions or investment advice.':
     'Chaque carte présente les échanges proposés par cette méthode. Ce sont des estimations fondées sur des données historiques, pas des prévisions ni des conseils financiers.',
   'Qiskit constrained QAOA': 'QAOA contraint de Qiskit',
-  'Quantum sampling in the valid one-swap subspace': 'Échantillonnage quantique dans l’espace des échanges valides',
   'Classical exact local search': 'Recherche locale classique exacte',
-  'Enumerates every valid one-swap candidate at each step': 'Évalue chaque échange valide à chaque étape',
   'Expected return': 'Rendement attendu',
   'An estimate based on average returns in the selected dataset. It is not a promised outcome.':
     'Estimation fondée sur les rendements moyens du jeu de données sélectionné. Ce n’est pas un résultat garanti.',

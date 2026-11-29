@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { simulationDatasets } from '../data/simulations'
 import { getAdvisorRecommendation, getUniverse } from '../api'
+import { usePlayback } from '../usePlayback'
 import type {
   AdvisorPlan,
   AdvisorResponse,
@@ -10,6 +11,7 @@ import type {
   UniverseResponse,
 } from '../types'
 import { PortfolioChart } from './PortfolioChart'
+import { Controls } from './Controls'
 import { StockCard } from './StockCard'
 import { HelpTip } from './HelpTip'
 import { useLocale } from '../locale'
@@ -209,12 +211,10 @@ function Metric({
 
 function PlanCard({
   title,
-  subtitle,
   plan,
   quantum,
 }: {
   title: string
-  subtitle: string
   plan: AdvisorPlan
   quantum: boolean
 }) {
@@ -230,7 +230,6 @@ function PlanCard({
               description="QAOA scores candidate stock swaps by balancing estimated return and risk. Results are historical, not forecasts or investment advice."
             />
           )}
-          <p className="muted">{t(subtitle)}</p>
         </div>
         <span className="badge">
           {t(plan.swaps.length === 1 ? '{count} move' : '{count} moves', {
@@ -322,6 +321,9 @@ export function AdvisorPage() {
   const [calculating, setCalculating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const comparisonPanelRef = useRef<HTMLElement | null>(null)
+  const advisorTimeline = simulationDatasets[ADVISOR_DATASET].timeline
+  const maxStep = advisorTimeline.length - 1
+  const { step, playing, speed, setSpeed, toggle, reset, seek } = usePlayback(maxStep, 2)
 
   useEffect(() => {
     let cancelled = false
@@ -456,6 +458,7 @@ export function AdvisorPage() {
   const tryAgain = () => {
     setRecommendation(null)
     setError(null)
+    reset()
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -631,13 +634,11 @@ export function AdvisorPage() {
           <div className="advisor-comparison">
             <PlanCard
               title="Qiskit constrained QAOA"
-              subtitle="Quantum sampling in the valid one-swap subspace"
               plan={recommendation.qaoa}
               quantum
             />
             <PlanCard
               title="Classical exact local search"
-              subtitle="Enumerates every valid one-swap candidate at each step"
               plan={recommendation.classical}
               quantum={false}
             />
@@ -648,10 +649,21 @@ export function AdvisorPage() {
       {recommendation && (
         <section className="panel advisor-history-panel">
           <PortfolioChart
-            timeline={simulationDatasets[ADVISOR_DATASET].timeline}
+            timeline={advisorTimeline}
             portfolios={historyPortfolios}
-            step={simulationDatasets[ADVISOR_DATASET].timeline.length - 1}
+            step={step}
             yDomain={historyDomain}
+          />
+          <Controls
+            playing={playing}
+            step={step}
+            maxStep={maxStep}
+            speed={speed}
+            onToggle={toggle}
+            onReset={reset}
+            onSeek={seek}
+            onSpeedChange={setSpeed}
+            currentLabel={advisorTimeline[Math.min(Math.floor(step), maxStep)]}
           />
           <ul className="advisor-history-legend" aria-label={t('Portfolio series')}>
             {historyPortfolios.map((portfolio) => (
